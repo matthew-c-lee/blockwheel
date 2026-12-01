@@ -15,7 +15,7 @@ Builder Mode defaults to disabled for new players. The five original feature swi
 | Setting | Behavior while Builder Mode is on |
 | --- | --- |
 | Pickup routing | Replenish matching hotbar shapes, then store canonical base material |
-| Storage normalization | Normalize existing main-storage variants on activation and variants moved from hotbar to main storage |
+| Storage normalization | Normalize existing main-storage variants on activation and eligible variants arriving in main storage |
 | Hand restock | Refill the shape you are placing; with Supply enabled, also refill other items by exact match |
 | Pick block | Obtain a missing item from eligible supplies; convert compatible family shapes or move exact matches unchanged |
 | Material tooltips | Show exact available base-block and slab equivalents |
@@ -64,6 +64,8 @@ Main storage means inventory slots 9 through 35. The hotbar is slots 0 through 8
 | Move | Normalize |
 | --- | --- |
 | Hotbar to main storage | Yes, after the inventory action completes |
+| Chest or other container to main storage | Yes, after the inventory action completes |
+| Main storage to another main-storage slot | Yes, for incoming eligible variants |
 | Hotbar to hotbar | No |
 | Hotbar to cursor | No |
 | Hotbar to crafting, offhand or external container | No |
@@ -73,7 +75,7 @@ Normal clicks, shift-clicks, number-key swaps and completed drag operations use 
 
 For a direct click, number-key swap or completed drag, normalized base blocks prioritize the actual destination you chose, before other empty slots or merge targets. Completed drags retain each destination's whole-block share. Shift-click chooses storage automatically, so it fills existing matching base stacks before creating a stack in an empty main slot. Existing fractional material can still combine, with physical change stored safely in main inventory.
 
-There is no inventory scan every tick. Direct slot writes by other mods, Creative palette item creation, and operations that bypass vanilla menu transactions are conservatively left alone. A cursor stack whose origin predates enabling Builder Mode is also left untouched until a new traceable transfer occurs.
+There is no inventory scan every tick. Direct slot writes by other mods, Creative palette item creation, and operations that bypass vanilla menu transactions are conservatively left alone. Cursor-held material stays unchanged until it reaches main storage in a completed action while normalization is enabled. Material remaining in the chest is never part of the normalization pool.
 
 ## Experimental wood storage
 

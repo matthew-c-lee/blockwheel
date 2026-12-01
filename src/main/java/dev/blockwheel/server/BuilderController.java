@@ -9,6 +9,7 @@ import dev.blockwheel.core.PickDefaults;
 import dev.blockwheel.core.FamilyViews;
 import dev.blockwheel.data.RegistryPickDefaults;
 import dev.blockwheel.data.WoodFamilyData;
+import dev.blockwheel.data.PlaceableItems;
 import dev.blockwheel.network.BuilderPayloads;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
@@ -40,8 +41,7 @@ import java.util.IdentityHashMap;
 
 /** Event boundaries and authorization; all inventory calculation lives in the shared planner. */
 public final class BuilderController {
-    public record InputSnapshot(ItemStack[] inventory, ItemStack carried, boolean fromHotbar) {}
-    private record CursorOrigin(AbstractContainerMenu menu, ItemStack carried) {}
+    public record InputSnapshot(ItemStack[] inventory) {}
     private final AttachmentType<BuilderSettings> settingsType = AttachmentRegistry.create(Blockwheel.id("builder_settings"),
             builder -> builder.initializer(BuilderSettings::defaults).persistent(BuilderSettings.CODEC).copyOnDeath());
     private BlockMaterials materials = new BlockMaterials(FamilyCatalog.empty());
@@ -49,7 +49,6 @@ public final class BuilderController {
     private BlockMaterials[] materialViews = {materials, materials, materials, materials};
     private BuilderInventory[] planners = {inventory, inventory, inventory, inventory};
     private final Set<UUID> busy = new HashSet<>();
-    private final Map<UUID, CursorOrigin> cursors = new HashMap<>();
     private long revision;
     private volatile MinecraftServer server;
     private BuilderServerConfig policy = new BuilderServerConfig(true);
@@ -83,7 +82,6 @@ public final class BuilderController {
     public void configure(ServerPlayer player, BuilderSettings requested) {
         BuilderSettings previous = settings(player);
         ((AttachmentTarget) player).setAttached(settingsType, requested);
-        cursors.remove(player.getUUID());
         boolean alternatesChanged = requested.catalogView() != previous.catalogView();
         if (alternatesChanged) Blockwheel.CONVERSIONS.forget(player);
         if (requested.active(Feature.NORMALIZE) && (!previous.active(Feature.NORMALIZE) || alternatesChanged) && usable(player)) {
@@ -111,17 +109,16 @@ public final class BuilderController {
         materialViews = prepared; planners = preparedPlanners; materials = prepared[0]; inventory = preparedPlanners[0];
         revision++;
         pickDefaults = RegistryPickDefaults.create();
-        cursors.clear();
         for (var player : server.getPlayerList().getPlayers()) { sendCatalog(player); sendStatus(player); }
     }
     public void forget(ServerPlayer player) {
-        busy.remove(player.getUUID()); cursors.remove(player.getUUID()); queries.remove(player.getUUID());
+        busy.remove(player.getUUID()); queries.remove(player.getUUID());
         pickRules.remove(player.getUUID()); handSupplyRequests.remove(player.getUUID());
         enderOwners.entrySet().removeIf(entry -> entry.getValue().getUUID().equals(player.getUUID()));
     }
     public void clear() {
         server = null;
-        busy.clear(); cursors.clear(); enderOwners.clear(); queries.clear();
+        busy.clear(); enderOwners.clear(); queries.clear();
         pickRules.clear(); handSupplyRequests.clear(); pickDefaults = PickDefaults.EMPTY;
         materials = new BlockMaterials(FamilyCatalog.empty()); inventory = new BuilderInventory(materials);
         materialViews = new BlockMaterials[]{materials, materials, materials, materials}; planners = new BuilderInventory[]{inventory, inventory, inventory, inventory};
@@ -220,7 +217,7 @@ public final class BuilderController {
         busy.add(player.getUUID());
         try {
             var sources = supplyPolicy(player, false, false);
-            if (!restock.nonBlockShulkers() && !(previous.getItem() instanceof BlockItem)) sources = MaterialSupply.Policy.mainOnly();
+            if (!restock.nonBlockShulkers() && !PlaceableItems.isPlaceable(previous)) sources = MaterialSupply.Policy.mainOnly();
             var plan = planner(player).restock(player.getInventory(), sources.ender() ? player.getEnderChestInventory() : null,
                     sources, slot, previous, restock.amount());
             if (plan != null && plan.transaction().commit()) sync(player);
@@ -269,7 +266,7 @@ public final class BuilderController {
             var plan = TemplateDeposit.plan(player.getInventory(), openEnder || remote ? player.getEnderChestInventory() : null,
                     planner(player), settings(player).enabled(), carried, includeHotbar);
             if (plan.count() == 0 || player.containerMenu != menu || !plan.transaction().commit()) return false;
-            cursors.remove(player.getUUID()); sync(player); feedback(player, BuilderPayloads.Feedback.DEPOSIT); return true;
+            sync(player); feedback(player, BuilderPayloads.Feedback.DEPOSIT); return true;
         } finally { busy.remove(player.getUUID()); }
     }
 
@@ -328,10 +325,7 @@ public final class BuilderController {
         if (!active(player, Feature.NORMALIZE) || !usable(player)) return null;
         ItemStack[] before = new ItemStack[36];
         for (int i = 0; i < before.length; i++) before[i] = player.getInventory().getItem(i).copy();
-        var cursor = cursors.get(player.getUUID());
-        var carried = menu.getCarried().copy();
-        boolean fromHotbar = cursor != null && cursor.menu() == menu && ItemStack.matches(cursor.carried(), carried);
-        return new InputSnapshot(before, carried, fromHotbar);
+        return new InputSnapshot(before);
     }
 
     public void afterInput(ServerPlayer player, AbstractContainerMenu menu, InputSnapshot before) {
@@ -359,17 +353,9 @@ public final class BuilderController {
                 continue;
             }
             if (material == null || material.form().base() || !increased(previous, stack)) continue;
-            if (before.fromHotbar() && ItemStack.isSameItemSameComponents(before.carried(), stack)
-                    || removedFromHotbar(before.inventory(), current, stack)) {
-                destinations.computeIfAbsent(material.family(), family -> new ArrayList<>()).add(i);
-            }
+            // Normalize eligible material once it reaches main storage, regardless of its origin.
+            destinations.computeIfAbsent(material.family(), family -> new ArrayList<>()).add(i);
         }
-        var carried = menu.getCarried();
-        boolean fromHotbar = !carried.isEmpty() && (before.fromHotbar()
-                && ItemStack.isSameItemSameComponents(before.carried(), carried)
-                || removedFromHotbar(before.inventory(), current, carried));
-        if (fromHotbar) cursors.put(player.getUUID(), new CursorOrigin(menu, carried.copy()));
-        else cursors.remove(player.getUUID());
         // Vanilla's menu-input handler owns synchronization after this completed click/drag.
         // Quick move chooses storage automatically, so merge converted output before using empty slots.
         // Direct clicks, swaps and drags keep the destination the player explicitly chose.
@@ -378,15 +364,6 @@ public final class BuilderController {
 
     private static boolean increased(ItemStack before, ItemStack after) {
         return !after.isEmpty() && (!ItemStack.isSameItemSameComponents(before, after) || after.getCount() > before.getCount());
-    }
-    private static boolean removedFromHotbar(ItemStack[] before, net.minecraft.world.entity.player.Inventory after, ItemStack item) {
-        if (item.isEmpty()) return false;
-        for (int i = 0; i < 9; i++) {
-            if (!ItemStack.isSameItemSameComponents(before[i], item)) continue;
-            var current = after.getItem(i);
-            if (!ItemStack.isSameItemSameComponents(current, before[i]) || current.getCount() < before[i].getCount()) return true;
-        }
-        return false;
     }
     private void normalize(ServerPlayer player, Set<BlockMaterials.Family> families, boolean synchronize) {
         normalize(player, families, synchronize, Map.of());

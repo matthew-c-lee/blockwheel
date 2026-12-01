@@ -2,7 +2,7 @@
 
 Blockwheel can supply a missing building item before Easy Place begins placing it. The optional bridge targets **Litematica 0.28.8** and **MaLiLib 0.29.5** for Minecraft 26.2. Both the default Easy Place path and its `easyPlacePostRewrite` alternative are covered. Neither mod is required or bundled with Blockwheel.
 
-Enable **Builder Mode → Hand restock**, then use Easy Place normally. Enable **Shulker Supply** to include carried boxes and **Ender chest access** for shulkers in your personal ender chest; the server's remote policy still applies. Install Blockwheel 1.0.3 on client and server. Litematica remains client-side.
+Enable **Builder Mode → Hand restock**, then use Easy Place normally. Enable **Shulker Supply** to include carried boxes and **Ender chest access** for shulkers in your personal ender chest; the server's remote policy still applies. Install Blockwheel 1.0.5 on client and server. Litematica remains client-side.
 
 When the required item already exists in normal inventory or either hand, Litematica keeps its normal picking behavior. If it is missing, the bridge asks the server for that exact block. The server uses the existing restock planner: compatible ordinary family material may convert, and items without a family require exact copies with Supply enabled. The initial fetch uses **Add up to** (32 by default), capped by stack capacity and available material. Subsequent placements use the normal **Restock below** threshold and additional amount, in either hand.
 

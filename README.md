@@ -1,6 +1,6 @@
 # Blockwheel
 
-**1.0.3 — Easy Place single-click hotfix.**
+**1.0.5 — Radial supply fallback.**
 
 A Fabric mod for **Minecraft Java Edition 26.2**. Hold **R** while holding a building block, point the mouse near another shape in its family, then release **R** to convert the stack. The floating cube-shaped slots combine Minecraft's gray hotbar styling with the supplied radial reference's geometry.
 
@@ -9,7 +9,7 @@ A Fabric mod for **Minecraft Java Edition 26.2**. Hold **R** while holding a bui
 ## Install
 
 1. Install Fabric Loader **0.19.5 or newer** for Minecraft **26.2**, with **Java 25**.
-2. Put `blockwheel-1.0.3+mc26.2.jar` and **Fabric API 0.160.0+26.2 or newer for 26.2** in your instance's `mods` folder.
+2. Put `blockwheel-1.0.5+mc26.2.jar` and **Fabric API 0.160.0+26.2 or newer for 26.2** in your instance's `mods` folder.
 3. For multiplayer, install both mods on the server as well. Singleplayer includes its own server automatically.
 
 Use a Fabric API build intended for **26.2**. This release does not target Bedrock, Forge, NeoForge, 26.1 or 26.3.
@@ -40,7 +40,7 @@ Supply also restocks items without a conversion family, including netherrack and
 
 <img width="550" height="309" alt="shulker supply example" src="https://github.com/user-attachments/assets/96b81ff1-3e3c-4089-a375-38a7d99dda3d" />
 
-Hand restocking defaults to **fewer than 6 items remaining**, adding **up to 32 additional items** per refill. Both values are configurable from 1 to 99 in **Restock**; actual stack capacity and available supplies still limit the result. Five held blocks therefore become 37, rather than being topped up to 64. The **Non-blocks from shulkers** switch can exclude pearls, rockets and food from carried/ender shulker refills while retaining loose-inventory refills and building-block supplies. It starts on, preserving the existing behavior when Shulker Supply is enabled. See [hand restock settings](docs/RESTOCK.md).
+Hand restocking defaults to **fewer than 6 items remaining**, adding **up to 32 additional items** per refill. Both values are configurable from 1 to 99 in **Restock**; actual stack capacity and available supplies still limit the result. Five held blocks therefore become 37, rather than being topped up to 64. The **Non-blocks from shulkers** switch can exclude pearls, rockets and food from carried/ender shulker refills while retaining loose-inventory refills and supplies for all supported placeable blocks, decorations and vehicles. It starts on, preserving the existing behavior when Shulker Supply is enabled. See [hand restock settings](docs/RESTOCK.md).
 
 Blockwheel performs its own server-side restocking and does not read Tweakeroo's item filters, threshold or quantity. Tweakeroo is optional; its compatibility guard prevents competing restocks while Builder Mode owns the affected main hand or offhand.
 
@@ -136,7 +136,7 @@ With **Builder Mode on**, the wheel consolidates compatible ordinary family mate
 
 With **Builder Mode off**, the wheel converts the held stack without merging stored target items or sweeping other family shapes. It may borrow only the matching source items needed to complete its last batch: one held slab plus one stored slab can still become one full block. Other stored source material stays put. The one-stack limit and physical base leftovers apply in both modes.
 
-If a selected shape cannot make even one complete item, **Builder Mode and Shulker Supply** allow the wheel to retrieve existing exact target items from enabled carried/ender shulkers. Two held oak planks can therefore become a hand of stored oak logs while both planks move into main inventory, outside the hotbar. Named slots each retain one item, ender access still needs player/server permission, and retrieval stops at one target stack. It does not convert other shapes inside boxes. If the displaced planks cannot fit main inventory, everything stays unchanged.
+If the ordinary conversion cannot make even one complete item, **Builder Mode** lets the wheel try the same material-acquisition logic as Hand restock. It retrieves existing exact targets first, then can convert compatible main-storage and enabled carried/ender-shulker material into the selected shape. One dark oak slab can acquire a trapdoor from boxed planks or logs; the held slab can also combine with five available boxed slabs. Logs require the experimental wood option. Named slots retain one item, ender access still needs player/server permission, and output stops at one actual target stack. Unspent held material and physical change must fit main inventory, outside the hotbar, before anything commits. Failed supply attempts change nothing and drop nothing. Ordinary successful conversions do not top up from boxes.
 
 Capped excess becomes exact base-first physical change; incomplete source items remain physical too. With Builder Mode, Shulker Supply and permitted ender chest access enabled, this transaction's leftover items first refill identical occupied slots inside named ender-chest shulkers. Empty slots, unnamed boxes and unrelated inventory items are left alone. Any material that cannot be stored there merges into main-storage stacks, then empty main slots, then drops at your feet if full. No remainder fills other hotbar slots or offhand, and no additional target stacks are produced. Selecting the current shape still cancels. These rules apply in Creative mode too.
 
@@ -169,11 +169,11 @@ Install JDK 25 and set `JAVA_HOME` to its installation directory, or put its `bi
 ./gradlew runClientGameTest -PtestLitematica=true
 ```
 
-On Windows use `.\gradlew.bat`. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/libs/`; `runGameTest` also runs the server integration suite on its own. `releaseArtifacts` builds and stages only those two JARs and `SHA256SUMS.txt` in `build/release/`. The installable file is `blockwheel-1.0.3+mc26.2.jar`; its internal mod version is `1.0.3`. No local tool paths or previous caches are required.
+On Windows use `.\gradlew.bat`. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/libs/`; `runGameTest` also runs the server integration suite on its own. `releaseArtifacts` builds and stages only those two JARs and `SHA256SUMS.txt` in `build/release/`. The installable file is `blockwheel-1.0.5+mc26.2.jar`; its internal mod version is `1.0.5`. No local tool paths or previous caches are required.
 
 The client test needs an OpenGL-capable display and a **1600×1000** viewport. Tests include a button form added entirely through data and a registered modded family with smaller stack limits and a three-unit flooring shape. Client scenarios cover inventory controls, native gameplay packets, saved preferences, dedicated-server reconnection and the radial. Test entrypoints, test data and optional compatibility dependencies are excluded from the release JAR.
 
-GitHub Actions runs the build, unit tests and server GameTests on every push/PR and manual dispatch. In **Actions → Build and test → successful run → Artifacts**, download **blockwheel-1.0.3+mc26.2**, extract it, and install the JAR without `-sources`. Client/render tests are opt-in under **Run workflow → client_tests**, with baseline, Mod Menu, Tweakeroo or Litematica profiles; CI uses Xvfb/Mesa and checks captured frames. See [development and CI](docs/DEVELOPMENT.md) for setup, artifact contents and current validation limits.
+GitHub Actions runs the build, unit tests and server GameTests on every push/PR and manual dispatch. In **Actions → Build and test → successful run → Artifacts**, download **blockwheel-1.0.5+mc26.2**, extract it, and install the JAR without `-sources`. Client/render tests are opt-in under **Run workflow → client_tests**, with baseline, Mod Menu, Tweakeroo or Litematica profiles; CI uses Xvfb/Mesa and checks captured frames. See [development and CI](docs/DEVELOPMENT.md) for setup, artifact contents and current validation limits.
 
 The hotbar fixture also reloads synthetic standard/HD resource packs, checks their border profiles and restores vanilla. Screenshot checks read native captures without editing them:
 

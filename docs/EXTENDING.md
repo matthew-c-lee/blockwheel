@@ -86,6 +86,8 @@ Wood views rescale an ordinary family to an exact integer denominator, using def
 
 ## Reload and compatibility
 
+Automatic hand restock classifies block items and native world-placement item types as building supplies. This also covers subclasses used by mods. A mod or data pack can add another world-placement item to the `blockwheel:placeable_items` item tag through `data/blockwheel/tags/item/placeable_items.json`. The tag only exempts that item from the **Non-blocks from shulkers** restriction; all supply permissions, exact-component matching, named reserves and stack limits still apply. It does not create a conversion family or a new placement hook.
+
 Resources follow normal data-pack priority: the highest-priority file with the same namespace and path wins. Different family files coexist. Invalid JSON rejects a rebuild. Successful reloads discard existing wheel sessions, so an old menu cannot spend a stale conversion rule.
 
 This design makes content additions mostly data work. A future Minecraft API change can still require updating the loader, rendering or resource-access integration. A future shape with placement mechanics beyond ordinary block items may require code for those mechanics, while its inventory exchange and radial entry can remain data-defined.

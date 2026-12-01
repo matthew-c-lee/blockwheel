@@ -482,12 +482,15 @@ public final class ShulkerSupplyGameTests {
                 && contents(player.getEnderChestInventory().getItem(0)).get(0).isEmpty(), "Safe exact source was blocked by higher-tier fractional change"); test.succeed();
     }
 
-    @GameTest public void manualRadialCannotSpendShulkerContents(GameTestHelper test) {
+    @GameTest public void insufficientManualRadialCanCompleteAHeldSlabFromShulkerSupply(GameTestHelper test) {
         var player = player(test); var original = box(false, stack(Items.COBBLESTONE_SLAB, 1));
         player.getInventory().setItem(0, stack(Items.COBBLESTONE_SLAB, 1)); player.getInventory().setItem(9, original.copy());
+        long before = units(player, Items.COBBLESTONE);
         var wheel = Blockwheel.CONVERSIONS.prepare(player, 0); Blockwheel.CONVERSIONS.convert(player, new Payloads.Convert(wheel.token(), "blockwheel:block"));
-        test.assertTrue(player.getMainHandItem().is(Items.COBBLESTONE_SLAB) && player.getMainHandItem().getCount() == 1
-                && ItemStack.matches(original, player.getInventory().getItem(9)), "Manual radial silently used shulker supply"); test.succeed();
+        test.assertTrue(player.getMainHandItem().is(Items.COBBLESTONE) && player.getMainHandItem().getCount() == 1
+                && contents(player.getInventory().getItem(9)).get(0).isEmpty() && units(player, Items.COBBLESTONE) == before,
+                "Insufficient radial input did not complete a physical batch from enabled shulker supply");
+        metadata(test, original, player.getInventory().getItem(9)); test.succeed();
     }
 
     @GameTest public void pickCanMoveItsUpdatedSourceShulkerWithoutDuplicatingTheOriginalContents(GameTestHelper test) {

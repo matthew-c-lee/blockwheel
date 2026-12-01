@@ -106,7 +106,7 @@ public final class WoodGameTests {
         } finally { Blockwheel.BUILDERS.setPolicy(new dev.blockwheel.server.BuilderServerConfig(allowed)); }
         test.succeed();
     }
-    @GameTest public void radialRetrievalRequiresExactUncustomizedTargetsAndPreservesTemplates(GameTestHelper test) {
+    @GameTest public void radialSupplyConvertsCompatibleBoxedMaterialAndPreservesExcludedSources(GameTestHelper test) {
         var p = player(test, true);
         Blockwheel.BUILDERS.configure(p, Blockwheel.BUILDERS.settings(p).withFeature(Feature.SHULKER_SUPPLY, true));
         set(p, 0, Items.OAK_PLANKS, 2);
@@ -115,9 +115,14 @@ public final class WoodGameTests {
                 new ItemStack(Items.SPRUCE_LOG, 12), new ItemStack(Items.STRIPPED_OAK_LOG, 12), custom);
         p.getEnderChestInventory().setItem(0, original.copy()); p.getEnderChestInventory().setItem(1, new ItemStack(Items.OAK_LOG, 64));
         convert(p, WoodFamilies.LOG);
-        test.assertTrue(p.getMainHandItem().is(Items.OAK_PLANKS) && p.getMainHandItem().getCount() == 2
-                && ItemStack.matches(original, p.getEnderChestInventory().getItem(0)) && p.getEnderChestInventory().getItem(1).getCount() == 64,
-                "Radial fallback converted remote family material or used protected, customized or loose ender items"); test.succeed();
+        var updated = p.getEnderChestInventory().getItem(0); var contents = ShulkerSupplyGameTests.contents(updated);
+        test.assertTrue(p.getMainHandItem().is(Items.OAK_LOG) && p.getMainHandItem().getCount() == 11 && count(p, Items.OAK_PLANKS) == 2
+                && contents.get(0).getCount() == 1 && contents.get(1).getCount() == 1 && contents.get(2).getCount() == 12
+                && contents.get(3).getCount() == 12 && ItemStack.matches(contents.get(4), custom)
+                && p.getEnderChestInventory().getItem(1).getCount() == 64,
+                "Radial family supply spent protected, customized, stripped, other-species or loose ender material");
+        var metadata = updated.copy(); metadata.set(DataComponents.CONTAINER, original.get(DataComponents.CONTAINER));
+        test.assertTrue(ItemStack.matches(metadata, original), "Radial family supply changed box metadata"); test.succeed();
     }
     @GameTest public void radialRetrievalRejectsFullStorageButCanMergeDisplacedPlanks(GameTestHelper test) {
         var p = player(test, true);

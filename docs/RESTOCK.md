@@ -21,9 +21,13 @@ Refills use the existing ordered source planner, family ratios, named-slot reser
 
 With optional Litematica, Hand restock also supplies a missing Easy Place block before placement. A single click waits for the supplied item and resumes placement once while the original target remains valid. Initial acquisition uses **Add up to** and Litematica's pick-slot rules; subsequent placement uses the normal threshold. Both use the same material planner and supply gates. See [Easy Place](LITEMATICA.md).
 
+The radial also reuses material acquisition when its ordinary conversion cannot produce a complete item and Builder Mode is enabled. It can obtain the selected shape from compatible main storage and enabled shulkers, including combining the held source with supplied material. This is an explicit manual action: its cap remains one target stack, independent of the automatic Hand restock toggle, threshold and additional amount. Source permissions, named reserves and physical capacity remain mandatory. Automatic hand restock and Easy Place do not spend the loose held item as a donor.
+
 ## Non-block supplies
 
-The **Supply** page contains **Non-blocks from shulkers**, alongside the other source choices. With it off, pearls, rockets and ordinary food cannot be withdrawn automatically from carried or ender shulkers. Eligible copies in ordinary main inventory can still refill the hand. Placeable block items retain shulker supplies, including netherrack and other blocks without transformation families. Items that place blocks are treated as block items even if they have another use.
+The **Supply** page contains **Non-blocks from shulkers**, alongside the other source choices. With it off, pearls, rockets and ordinary food cannot be withdrawn automatically from carried or ender shulkers. Eligible copies in ordinary main inventory can still refill the hand. Placeable items retain shulker supplies, including blocks without transformation families, item frames and glow frames, paintings, armor stands, boats/rafts, minecarts, end crystals, spawn eggs, fire charges and filled buckets. These items use building supply even when they have another use. Ordinary signs, beds, rails and redstone were already included as block items.
+
+Placement still follows vanilla consumption rules: a returned container such as an empty bucket is kept, and an interaction that does not reduce the held quantity does not trigger restocking. Modded subclasses of the supported placement types are recognized automatically; data packs can add other world-placement items to the `blockwheel:placeable_items` item tag.
 
 The switch applies only to automatic hand restocking. Explicit pick block and manual named-shulker deposits retain their normal rules. It does not enable Shulker Supply or remote ender access; their existing player/server gates remain required.
 

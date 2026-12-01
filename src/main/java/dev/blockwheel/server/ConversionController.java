@@ -103,8 +103,8 @@ public final class ConversionController {
                 Blockwheel.BUILDERS.settings(player).enabled());
         if (plan.produced() == 0) {
             var policy = Blockwheel.BUILDERS.supplyPolicy(player, false, false);
-            if (Blockwheel.BUILDERS.settings(player).enabled() && policy.shulkers()) {
-                var retrieval = Blockwheel.BUILDERS.planner(player).retrieveExact(player.getInventory(),
+            if (Blockwheel.BUILDERS.settings(player).enabled()) {
+                var retrieval = Blockwheel.BUILDERS.planner(player).supplyConversion(player.getInventory(),
                         policy.ender() ? player.getEnderChestInventory() : null, policy, session.slot(), new ItemStack(item), plan.handLimit());
                 if (retrieval != null && retrieval.transaction().commit()) {
                     player.inventoryMenu.broadcastChanges();

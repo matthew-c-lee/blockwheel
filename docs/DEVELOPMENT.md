@@ -19,8 +19,8 @@ In PowerShell use `.\gradlew.bat`. The checked-in wrapper supplies Gradle 9.5.1 
 `releaseArtifacts` builds and stages these files in `build/release/` using Gradle's actual production archive outputs:
 
 ```text
-blockwheel-1.0.3+mc26.2.jar
-blockwheel-1.0.3+mc26.2-sources.jar
+blockwheel-1.0.5+mc26.2.jar
+blockwheel-1.0.5+mc26.2-sources.jar
 SHA256SUMS.txt
 ```
 
@@ -38,7 +38,7 @@ Read-only repository permissions, a 30-minute timeout and cancellation of supers
 
 Action majors were checked against their maintainers' documentation on November 24, 2026: [checkout v7](https://github.com/actions/checkout), [setup-java v6](https://github.com/actions/setup-java), [setup-gradle v6](https://github.com/gradle/actions) and [upload-artifact v7](https://github.com/actions/upload-artifact). The Gradle action uses its documented basic cache provider.
 
-Successful verification uploads **blockwheel-1.0.3+mc26.2**, with the name derived from `gradle.properties`. In the repository, open **Actions → Build and test → successful run → Artifacts**, download/extract that bundle, then install the JAR without `-sources`. Only the two production archives and their checksums are uploaded there. Test mods, third-party mods, Minecraft assets and runtime caches cannot enter this bundle. Reports and logs are uploaded separately as **blockwheel-verification-<attempt>**, even if verification fails; installable bundles are uploaded only after success. Artifact retention is 30 days for binaries and 14 days for diagnostics, subject to repository policy.
+Successful verification uploads **blockwheel-1.0.5+mc26.2**, with the name derived from `gradle.properties`. In the repository, open **Actions → Build and test → successful run → Artifacts**, download/extract that bundle, then install the JAR without `-sources`. Only the two production archives and their checksums are uploaded there. Test mods, third-party mods, Minecraft assets and runtime caches cannot enter this bundle. Reports and logs are uploaded separately as **blockwheel-verification-<attempt>**, even if verification fails; installable bundles are uploaded only after success. Artifact retention is 30 days for binaries and 14 days for diagnostics, subject to repository policy.
 
 The repository already has `origin` configured as `https://github.com/matthew-c-lee/blockwheel.git`. After reviewing and committing the local changes, push your branch normally and open a PR if appropriate. No publishing tokens or other secrets are needed. If Actions is disabled, enable it under **Settings → Actions → General** and allow the official GitHub/Gradle actions. Manual dispatch becomes available after the workflow is present on the default branch. This workflow does not publish to GitHub Releases, Modrinth or CurseForge.
 
@@ -67,7 +67,7 @@ Screenshots are under `build/run/clientGameTest/screenshots/`. Install Python 3 
 
 ## Validation in this workspace
 
-Unlike [VERIFICATION.md](VERIFICATION.md), which records the earlier release environment, this section describes this checkout's checks on November 24–25, 2026.
+Unlike [VERIFICATION.md](VERIFICATION.md), which records the earlier release environment, this section describes this checkout's checks on November 24–29, 2026.
 
 The checks below ran before the version-only bump to **1.0.1**, while the mod metadata still read `1.0.0`. Tests were not rerun for that version bump, as requested.
 
@@ -97,3 +97,15 @@ The broader experiment also observed an additional placement on a later, already
 `build runGameTest releaseArtifacts` passed for 1.0.3 with **93 JUnit / 243 required server tests**, and the staged production archive reports version 1.0.3 with no test fixtures, nested dependencies or Minecraft assets.
 
 The same invocation's full `runClientGameTest -PtestLitematica=true -PtestTweakeroo=true` suite passed on Windows/OpenGL, including single-click acquisition/placement/restock and target/slot cancellation in both Easy Place paths. All **12 frame checks**, both release checksums, `actionlint` and `git diff --check` passed. No remote Actions run was launched or observed.
+
+On November 26, 2026, **1.0.4** fixes ordinary main-storage normalization after chest withdrawals and classifies placeable decorations, vehicles and other native world-placement items as building supplies. Four new chest scenarios failed before the normalization fix. The final `build runGameTest releaseArtifacts` passed with **93 JUnit tests**, zero failures/errors, and **257 required server GameTests**. New cases cover chest clicks, shift-click merging, completed drags, cursor/physical leftovers, capacity failure, unchanged hotbar/outbound transfers, settings/components, native frame placement, 24 placement-item examples, nine non-placeable examples and a test-only data-pack placement tag.
+
+Focused native client tests with Tweakeroo passed for chest click/shift-click/hotbar transfers and main/offhand normal/glow frame placement from carried/ender shulkers with **Non-blocks from shulkers OFF**. The initial shift-click fixture sent zero modifiers through Fabric's generic mouse helper; it now supplies Shift in the actual 26.2 mouse event. No production input dispatch was changed for this fixture correction.
+
+The full `runClientGameTest -PtestLitematica=true -PtestTweakeroo=true` suite then passed at 1600×1000 on Windows/OpenGL, including both Easy Place paths. All **12 frame checks**, both staged release checksums, archive exclusions, `actionlint` and `git diff --check` passed. The production placement tag is empty; its debug-stick fixture stays in the test source set. No remote Actions run was launched for this update.
+
+On November 29, 2026, **1.0.5** extends only the zero-output radial fallback to the shared hand-supply acquisition planner. Six new scenarios reproduced the old exact-target-only failure. Compatible main storage and enabled shulkers can now supply the selected shape, and the explicit manual action can combine its held source with those donors. Existing exact targets retain priority. Automatic hand and schematic supply retain their exclusion of loose held donors; ordinary successful radial conversions keep their prior source rules.
+
+`build runGameTest releaseArtifacts runClientGameTest -PtestLitematica=true -PtestTweakeroo=true` passed with **93 JUnit tests**, zero failures/errors, and **271 required server GameTests**, followed by the full native client suite at 1600×1000 on Windows/OpenGL. Added server cases cover planks/logs, held-plus-boxed slabs, access/source gates, reserves/metadata, physical change, full storage, stale hand/box snapshots, main-only fallback, 64-target and native 16-sign caps, unchanged successful conversions and automatic-supply isolation. Existing exact-only restriction fixtures were updated to the newly requested behavior. Four native R-release cases verify zero local previews with boxed planks, boxed logs, a held-plus-boxed slab batch, and main-only supply with Shulker Supply off.
+
+All **12 UI frame checks**, both staged 1.0.5 JAR checksums, runtime archive exclusions, `actionlint` and `git diff --check` passed. No new dependency was added and no remote Actions run was launched for this update.

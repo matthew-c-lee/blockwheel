@@ -4,7 +4,7 @@ Shulker Supply extends Builder Mode's existing restocker and pick block. It with
 
 ## Enable it
 
-1. Install Blockwheel 1.0.2 on both client and server. The dependency minimums remain Fabric Loader 0.19.5, Fabric API 0.160.0+26.2 and Java 25.
+1. Install Blockwheel 1.0.5 on both client and server. The dependency minimums remain Fabric Loader 0.19.5, Fabric API 0.160.0+26.2 and Java 25.
 2. Open your inventory and left-click the Builder icon to enable **Builder Mode**.
 3. Right-click the Builder switch, select **Supply**, and enable **Shulker Supply**.
 4. Choose whether to enable remote ender chest access, **Pick from stored supplies**, **Show stored material totals** and **Non-blocks from shulkers**.
@@ -24,7 +24,7 @@ Turning off a parent feature stops its actions while keeping the saved suboption
 
 With Builder Mode, Shulker Supply and permitted Ender chest access enabled, a manual radial transaction returns leftover physical material to identical occupied slots inside named shulkers in your ender chest before using main inventory. For example, 64 stone made into 64 held slabs leave 32 stone; a ten-stone template becomes 42 stone. Multiple templates may accept the change up to their actual capacities. Anything unaccepted remains physical and follows the usual main-inventory/drop path. Empty slots, unnamed boxes, carried boxes and loose ender items are not destinations. Existing unrelated inventory is not swept, and no shape conversion is done while routing this change.
 
-The radial's conversion donors remain loose main-inventory family items. If that plan cannot produce even one target, Builder Mode and Shulker Supply permit a separate exact-item retrieval from carried and permitted ender shulkers. Two held planks can retrieve existing logs, preserving both planks in main storage outside the hotbar. This fallback follows the supply tiers and named reserves, never transforms box contents, never uses loose other-hotbar/ender items, and aborts atomically if the displaced stack cannot fit main storage. Successful conversions do not use this fallback or top up from boxes.
+The radial first tries its ordinary held/main-inventory conversion. If it cannot produce even one target and Builder Mode is enabled, it tries the same material-acquisition logic as Hand restock. Existing exact targets have priority; otherwise compatible family material in main storage and enabled carried/ender shulkers can become the selected shape. One held dark oak slab can therefore become a trapdoor using boxed dark oak planks, without requiring pre-crafted trapdoors. The held source can complete a short batch too: one held slab and five available boxed slabs make one trapdoor. Unspent held material and physical change go to main storage, outside the hotbar. Source tiers, named reserves, family options and ender permissions still apply; other loose hotbar, offhand and loose ender items remain excluded. If the result, displacement and physical change cannot fit, the whole fallback changes nothing and drops nothing. Successful ordinary conversions do not use this fallback or top up from boxes.
 
 ## Which materials are used first
 
@@ -76,7 +76,7 @@ Restocking follows confirmed placement, successful item use or completed food co
 
 Exact requested items already in ordinary inventory retain vanilla pick behavior, and Creative pick remains vanilla. For a missing survival item, pick block uses main storage, compatible hotbar stacks and enabled supplies, aiming for up to one target stack. Family items may convert; items without a family require an exact item-and-component match and move unchanged. With remote access enabled, pick block considers loose ender items as well as ender shulkers. It first tries vanilla's suitable hotbar slot, then compatible family source slots if displaced items cannot fit. The source stack may itself become the target, including when it is selected and the whole inventory is full. Remaining source material and unrelated displaced items are preserved; unsafe plans do nothing. Displaced items are stored in main inventory, with no automatic deposits into the ender chest or shulkers.
 
-Manual hold-R conversion keeps its existing main-inventory donor rules; only the failed-batch exact retrieval described above withdraws from enabled boxes. Pickup routing and ordinary inventory normalization do not deposit into, sort or normalize boxes.
+Manual hold-R conversion keeps its existing donor rules when its ordinary plan succeeds. Only the zero-output restock fallback described above withdraws from enabled boxes. With Shulker Supply off, that fallback can still use main-storage material. Its limit is the radial's one actual target stack; the automatic Hand restock switch, trigger threshold and additional-quantity setting do not govern this explicit action. Pickup routing and ordinary inventory normalization do not deposit into, sort or normalize boxes.
 
 ## Material tooltips
 

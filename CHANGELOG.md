@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.5 — Radial supply fallback
+
+- When an ordinary radial conversion cannot produce one complete target, Builder Mode now tries the shared Hand restock acquisition planner. Compatible main-storage material and enabled carried/ender shulkers can supply the selected shape even when it is not already crafted.
+- Let the held source complete a short supplied batch: one held slab and five supplied slabs can make a trapdoor. Existing exact targets retain priority; automatic restock and Easy Place still exclude loose held material as donors.
+- Preserve the radial's one-stack limit, named reserves, source/access rules and atomic storage of unspent held material and physical change. Successful ordinary conversions do not withdraw extra boxed material.
+
+## 1.0.4 — Chest normalization and placeable supplies
+
+- Normalize eligible variants withdrawn from chests and placed in non-hotbar inventory while Builder Mode and storage normalization are enabled. Normal clicks and completed drags keep the chosen destinations; shift-clicks merge existing base stacks first. Preserve cursor material, physical fractions, capacity limits and untouched chest/hotbar contents.
+- Keep shulker restocking available for placeable decorations and world objects when Non-blocks from shulkers is off: frames, paintings, armor stands, boats/rafts, minecarts, end crystals, spawn eggs, fire charges and filled buckets. Food, pearls, rockets and other non-placeables still follow the switch.
+- Allow data packs to identify additional modded placement items with the `blockwheel:placeable_items` item tag.
+
 ## 1.0.3 — Easy Place single-click hotfix
 
 - Finish the original Easy Place click after a missing item arrives from supply. Resume Litematica once with the server-confirmed hand stack, including when the activation button has already been released and hold-to-place is disabled.

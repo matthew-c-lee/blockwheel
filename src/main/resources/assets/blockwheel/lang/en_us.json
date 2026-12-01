@@ -76,7 +76,7 @@
   "ui.blockwheel.restock_amount": "Add up to: %s items",
   "ui.blockwheel.restock_amount.tooltip": "Add up to this many items each time, stopping when the stack is full or supplies run out. The default adds 32 items.",
   "ui.blockwheel.restock_non_blocks": "Non-blocks from shulkers",
-  "ui.blockwheel.restock_non_blocks.tooltip": "Allow hand restock to take food, fireworks, pearls and other non-placeable items from shulkers. Turn this off to keep shulker restocking focused on building blocks.",
+  "ui.blockwheel.restock_non_blocks.tooltip": "Allow hand restock to take food, fireworks, pearls and other non-placeable items from shulkers. Placeable blocks, item frames, paintings, armor stands, vehicles and other world-placement items can still restock when this is off.",
   "ui.blockwheel.pick.tab": "Pick block",
   "ui.blockwheel.pick.enabled": "Smart pick fallbacks",
   "ui.blockwheel.pick.log_defaults": "Logs",
