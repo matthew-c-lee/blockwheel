@@ -4,7 +4,7 @@ Shulker Supply extends Builder Mode's existing restocker and pick block. It with
 
 ## Enable it
 
-1. Install Blockwheel 1.0.5 on both client and server. The dependency minimums remain Fabric Loader 0.19.5, Fabric API 0.160.0+26.2 and Java 25.
+1. Install Blockwheel 1.0.6 on both client and server. The dependency minimums remain Fabric Loader 0.19.5, Fabric API 0.160.0+26.2 and Java 25.
 2. Open your inventory and left-click the Builder icon to enable **Builder Mode**.
 3. Right-click the Builder switch, select **Supply**, and enable **Shulker Supply**.
 4. Choose whether to enable remote ender chest access, **Pick from stored supplies**, **Show stored material totals** and **Non-blocks from shulkers**.
@@ -76,7 +76,9 @@ Restocking follows confirmed placement, successful item use or completed food co
 
 Exact requested items already in ordinary inventory retain vanilla pick behavior, and Creative pick remains vanilla. For a missing survival item, pick block uses main storage, compatible hotbar stacks and enabled supplies, aiming for up to one target stack. Family items may convert; items without a family require an exact item-and-component match and move unchanged. With remote access enabled, pick block considers loose ender items as well as ender shulkers. It first tries vanilla's suitable hotbar slot, then compatible family source slots if displaced items cannot fit. The source stack may itself become the target, including when it is selected and the whole inventory is full. Remaining source material and unrelated displaced items are preserved; unsafe plans do nothing. Displaced items are stored in main inventory, with no automatic deposits into the ender chest or shulkers.
 
-Manual hold-R conversion keeps its existing donor rules when its ordinary plan succeeds. Only the zero-output restock fallback described above withdraws from enabled boxes. With Shulker Supply off, that fallback can still use main-storage material. Its limit is the radial's one actual target stack; the automatic Hand restock switch, trigger threshold and additional-quantity setting do not govern this explicit action. Pickup routing and ordinary inventory normalization do not deposit into, sort or normalize boxes.
+Manual hold-R conversion keeps its existing donor rules when its ordinary plan succeeds. With a non-block or empty main hand, it transforms the offhand block and returns output to that hand. Only the zero-output restock fallback described above withdraws from enabled boxes. With Shulker Supply off, that fallback can still use main-storage material. Its limit is the radial's one actual target stack; the automatic Hand restock switch, trigger threshold and additional-quantity setting do not govern this explicit action. Pickup routing and ordinary inventory normalization do not deposit into, sort or normalize boxes.
+
+Placeable items and honeycomb retain shulker restocking when **Non-blocks from shulkers** is off. Honeycomb can refill either hand after successfully waxing copper or signs. See [building supply categories](RESTOCK.md#non-block-supplies).
 
 ## Material tooltips
 

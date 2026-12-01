@@ -13,6 +13,8 @@
   "entrypoints": {
     "fabric-gametest": [
       "dev.blockwheel.BlockwheelGameTests",
+      "dev.blockwheel.OffhandWheelGameTests",
+      "dev.blockwheel.HoneycombRestockGameTests",
       "dev.blockwheel.InventoryRoutingTests",
       "dev.blockwheel.BuilderGameTests",
       "dev.blockwheel.StorageTransferGameTests",
@@ -32,6 +34,7 @@
     ],
     "fabric-client-gametest": [
       "dev.blockwheel.BlockwheelClientTests",
+      "dev.blockwheel.OffhandWheelClientTests",
       "dev.blockwheel.BuilderClientTests",
       "dev.blockwheel.StorageTransferClientTests",
       "dev.blockwheel.ShulkerClientTests",

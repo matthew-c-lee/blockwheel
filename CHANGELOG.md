@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6 — Offhand wheel and honeycomb restock
+
+- Transform a supported offhand block with R when the main hand holds a non-block or is empty. The result stays in the offhand; main-hand blocks retain priority. Both hands and the selected slot are validated before conversion.
+- Preserve ordinary conversion limits, physical leftovers, Builder consolidation and supply fallback for offhand transformations, including with Builder Mode disabled for ordinary conversions.
+- Restock honeycomb after waxing copper or signs in either hand even with Non-blocks from shulkers off. Keep supply permissions, quantities and named-slot reserves; data packs can extend the `blockwheel:building_supplies` tag.
+
 ## 1.0.5 — Radial supply fallback
 
 - When an ordinary radial conversion cannot produce one complete target, Builder Mode now tries the shared Hand restock acquisition planner. Compatible main-storage material and enabled carried/ender shulkers can supply the selected shape even when it is not already crafted.

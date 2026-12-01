@@ -19,7 +19,12 @@ import net.minecraft.world.item.SpawnEggItem;
 /** Building supply includes items that place world objects, beyond Minecraft's BlockItem hierarchy. */
 public final class PlaceableItems {
     public static final TagKey<Item> PLACEABLE = TagKey.create(Registries.ITEM, Blockwheel.id("placeable_items"));
+    public static final TagKey<Item> BUILDING_SUPPLIES = TagKey.create(Registries.ITEM, Blockwheel.id("building_supplies"));
     private PlaceableItems() {}
+
+    public static boolean isBuildingSupply(ItemStack stack) {
+        return isPlaceable(stack) || (!stack.isEmpty() && stack.is(BUILDING_SUPPLIES));
+    }
 
     public static boolean isPlaceable(ItemStack stack) {
         if (stack.isEmpty()) return false;

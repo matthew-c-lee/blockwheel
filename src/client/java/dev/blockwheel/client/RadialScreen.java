@@ -17,12 +17,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.entity.player.Inventory;
 import org.lwjgl.glfw.GLFW;
 
 /** Backend-independent GUI extraction: works through Minecraft's OpenGL/Vulkan pipelines. */
 public final class RadialScreen extends Screen {
     private static final float SELECTION_VOLUME = 0.5f;
     private final Payloads.Wheel wheel;
+    private final int selectedSlot;
+    private ItemStack mainSnapshot;
     private final RadialPages arrangement;
     private final int[] variants;
     private int page;
@@ -33,8 +37,12 @@ public final class RadialScreen extends Screen {
     private int previousCursorMode;
 
     public RadialScreen(Payloads.Wheel wheel) {
+        this(wheel, wheel.slot());
+    }
+    public RadialScreen(Payloads.Wheel wheel, int selectedSlot) {
         super(Component.translatable("ui.blockwheel.title"));
         this.wheel = wheel;
+        this.selectedSlot = selectedSlot;
         this.arrangement = new RadialPages(wheel.options().size(), index -> wheel.options().get(index).shapeId(), RadialPages.STANDARD_POSITIONS);
         this.variants = new int[wheel.options().size()];
         if (wheel.options().stream().anyMatch(option -> option.itemId().equals(wheel.sourceItem()) && option.shapeId().equals(RadialPages.FENCE_GATE))) {
@@ -45,6 +53,7 @@ public final class RadialScreen extends Screen {
     }
 
     @Override protected void init() {
+        if (mainSnapshot == null && minecraft.player != null) mainSnapshot = minecraft.player.getMainHandItem().copy();
         if (!managingMouse) {
             var window = minecraft.getWindow();
             previousCursorMode = GLFW.glfwGetInputMode(window.handle(), GLFW.GLFW_CURSOR);
@@ -110,8 +119,10 @@ public final class RadialScreen extends Screen {
         if (minecraft.player == null || age > 2400 || !minecraft.isWindowActive()) { onClose(); return; }
         var inventory = minecraft.player.getInventory();
         var stack = inventory.getItem(wheel.slot());
-        if (inventory.getSelectedSlot() != wheel.slot() || stack.getCount() != wheel.count()
-                || !BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(wheel.sourceItem())) onClose();
+        if (inventory.getSelectedSlot() != selectedSlot || stack.getCount() != wheel.count() || !stack.getComponentsPatch().isEmpty()
+                || !BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(wheel.sourceItem())
+                || wheel.slot() == Inventory.SLOT_OFFHAND && (minecraft.player.getMainHandItem().getItem() instanceof BlockItem
+                    || !ItemStack.matches(mainSnapshot, minecraft.player.getMainHandItem()))) onClose();
         updateSelection();
     }
 

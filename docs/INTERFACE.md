@@ -2,6 +2,8 @@
 
 The radial consists only of native item renders inside dark cube-shaped slots. It has no central panel, label, preview, number, current-item marker, page label or background disc. The crosshair is hidden while the wheel is open; the rest of the HUD and hotbar retain their normal visibility and brightness.
 
+Hold R, point at a shape and release to transform the main-hand block. If the main hand is empty or holds a non-block such as a pickaxe, R instead transforms a supported offhand block and keeps the result in the offhand. A main-hand block always keeps priority. Changing either hand or the selected hotbar slot cancels an offhand wheel. This also works with Builder Mode off.
+
 The silhouette is computed from the standard block model's orthographic GUI projection, using the actual Minecraft `assets/minecraft/models/block/block.json` rotation `[30,225,0]`. A transformed unit cube gives a projected half-width of `sqrt(2)/2` and half-height of `(cos(30°) + sqrt(2) sin(30°))/2`, with vertical side edges. Six floating-point vertices preserve those proportions. Straight GPU edges replace the previous one-GUI-pixel rows, so diagonals do not develop large steps when GUI scale increases.
 
 All shapes use the same silhouette, with its inner radius retained at 80% of the 2.4.0 size. Parallel-edge polygon offsets make the border two GUI pixels thick normally and three on selection, measured perpendicular to each edge. Both have a one-GUI-pixel dark outer shell; it moves outward with selection. Its outside coverage fades over one physical display pixel. The interior, item center and item scale remain fixed.

@@ -217,7 +217,7 @@ public final class BuilderController {
         busy.add(player.getUUID());
         try {
             var sources = supplyPolicy(player, false, false);
-            if (!restock.nonBlockShulkers() && !PlaceableItems.isPlaceable(previous)) sources = MaterialSupply.Policy.mainOnly();
+            if (!restock.nonBlockShulkers() && !PlaceableItems.isBuildingSupply(previous)) sources = MaterialSupply.Policy.mainOnly();
             var plan = planner(player).restock(player.getInventory(), sources.ender() ? player.getEnderChestInventory() : null,
                     sources, slot, previous, restock.amount());
             if (plan != null && plan.transaction().commit()) sync(player);

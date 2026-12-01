@@ -21,6 +21,7 @@ public final class BlockwheelClient implements ClientModInitializer {
     private int pendingTicks;
     private long gesture;
     private long pendingGesture;
+    private int pendingSlot = -1;
     private boolean wasHeld;
     private boolean wantsWheel;
     private boolean toggleHeld, fillHeld, settingsHeld;
@@ -50,16 +51,10 @@ public final class BlockwheelClient implements ClientModInitializer {
             if (client.gui.screen() instanceof RadialScreen screen && !held) screen.releaseSelection();
             requestIfReady(client);
         });
-        ClientPlayNetworking.registerGlobalReceiver(Payloads.Wheel.TYPE, (payload, context) -> {
-            var client = context.client();
-            if (pendingTicks == 0) return;
-            boolean forCurrentHold = pendingGesture == gesture && wantsWheel && isOpenHeld(client);
-            pendingTicks = 0;
-            if (forCurrentHold && client.player != null && client.gui.screen() == null && client.isWindowActive()) {
-                wantsWheel = false;
-                client.gui.setScreen(new RadialScreen(payload));
-            } else requestIfReady(client);
-        });
+        ClientPlayNetworking.registerGlobalReceiver(Payloads.Wheel.TYPE,
+                (payload, context) -> acceptWheel(payload, payload.slot(), context.client()));
+        ClientPlayNetworking.registerGlobalReceiver(Payloads.OffhandWheel.TYPE,
+                (payload, context) -> acceptWheel(payload.wheel(), payload.selectedSlot(), context.client()));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Rejected.TYPE, (payload, context) -> {
             if (pendingTicks == 0) return;
             if (pendingGesture == gesture) wantsWheel = false;
@@ -67,6 +62,17 @@ public final class BlockwheelClient implements ClientModInitializer {
             requestIfReady(context.client());
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
+    }
+
+    private void acceptWheel(Payloads.Wheel wheel, int selectedSlot, Minecraft client) {
+        if (pendingTicks == 0) return;
+        boolean forCurrentHold = pendingGesture == gesture && wantsWheel && isOpenHeld(client)
+                && selectedSlot == pendingSlot && client.player != null && client.player.getInventory().getSelectedSlot() == selectedSlot;
+        pendingTicks = 0;
+        if (forCurrentHold && client.gui.screen() == null && client.isWindowActive()) {
+            wantsWheel = false;
+            client.gui.setScreen(new RadialScreen(wheel, selectedSlot));
+        } else requestIfReady(client);
     }
 
     private void handleBuilderKeys(Minecraft client) {
@@ -102,7 +108,8 @@ public final class BlockwheelClient implements ClientModInitializer {
         // newer hold gets its own fresh snapshot after that reply arrives.
         pendingGesture = gesture;
         pendingTicks = 100;
-        ClientPlayNetworking.send(new Payloads.Open(client.player.getInventory().getSelectedSlot()));
+        pendingSlot = client.player.getInventory().getSelectedSlot();
+        ClientPlayNetworking.send(new Payloads.Open(pendingSlot));
     }
 
     public static boolean isOpenHeld(Minecraft client) {
@@ -119,6 +126,7 @@ public final class BlockwheelClient implements ClientModInitializer {
 
     private void reset() {
         pendingTicks = 0;
+        pendingSlot = -1;
         wasHeld = false;
         wantsWheel = false;
         toggleHeld = false; fillHeld = false; settingsHeld = false;

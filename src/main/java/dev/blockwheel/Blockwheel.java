@@ -39,6 +39,7 @@ public final class Blockwheel implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Open.TYPE, Payloads.Open.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Convert.TYPE, Payloads.Convert.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Wheel.TYPE, Payloads.Wheel.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.OffhandWheel.TYPE, Payloads.OffhandWheel.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Rejected.TYPE, Payloads.Rejected.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Payloads.Open.TYPE, (payload, context) -> CONVERSIONS.open(context.player(), payload.slot()));
         ServerPlayNetworking.registerGlobalReceiver(Payloads.Convert.TYPE, (payload, context) -> CONVERSIONS.convert(context.player(), payload));

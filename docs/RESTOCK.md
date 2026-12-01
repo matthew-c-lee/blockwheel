@@ -29,6 +29,8 @@ The **Supply** page contains **Non-blocks from shulkers**, alongside the other s
 
 Placement still follows vanilla consumption rules: a returned container such as an empty bucket is kept, and an interaction that does not reduce the held quantity does not trigger restocking. Modded subclasses of the supported placement types are recognized automatically; data packs can add other world-placement items to the `blockwheel:placeable_items` item tag.
 
+Honeycomb also retains shulker supply with **Non-blocks from shulkers** off. Successfully waxing copper or a sign can refill either hand using the same threshold, amount and named-slot reserves. The `blockwheel:building_supplies` item tag contains honeycomb and lets data packs add other building utilities.
+
 The switch applies only to automatic hand restocking. Explicit pick block and manual named-shulker deposits retain their normal rules. It does not enable Shulker Supply or remote ender access; their existing player/server gates remain required.
 
 ## Tweakeroo

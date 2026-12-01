@@ -270,7 +270,7 @@ public final class BuilderInventory {
 
     /** Complete a failed manual conversion with restock supply, including any needed held material. */
     public Plan supplyConversion(Inventory inventory, Container ender, MaterialSupply.Policy policy, int slot, ItemStack target, int maximum) {
-        if (target.isEmpty() || slot < 0 || slot > 8 || inventory.getSelectedSlot() != slot || maximum < 1) return null;
+        if (target.isEmpty() || !isRestockSlot(inventory, slot) || maximum < 1) return null;
         // Keep existing exact-target retrieval ahead of converting more stored material.
         var exact = retrieveExact(inventory, ender, policy, slot, target, maximum);
         return exact != null ? exact : supplyHand(inventory, ender, policy, slot, target, maximum, true);
@@ -278,7 +278,7 @@ public final class BuilderInventory {
 
     private Plan supplyHand(Inventory inventory, Container ender, MaterialSupply.Policy policy, int slot,
                             ItemStack target, int amount, boolean includeHeld) {
-        if (target.isEmpty() || slot < 0 || slot > 8 || inventory.getSelectedSlot() != slot || amount < 1) return null;
+        if (target.isEmpty() || !isRestockSlot(inventory, slot) || (!includeHeld && slot == Inventory.SLOT_OFFHAND) || amount < 1) return null;
         var permitted = new MaterialSupply.Policy(policy.shulkers(), policy.ender(), false, false);
         var trial = new InventoryTransaction(inventory, permitted.shulkers() && permitted.ender() ? ender : null);
         int desired = Math.min(amount, trial.limit(target));
@@ -314,7 +314,7 @@ public final class BuilderInventory {
     /** A failed radial batch may fetch existing targets, without converting stored family material. */
     public Plan retrieveExact(Inventory inventory, Container ender, MaterialSupply.Policy policy, int slot,
                               ItemStack target, int maximum) {
-        if (target.isEmpty() || slot < 0 || slot > 8 || maximum < 1) return null;
+        if (target.isEmpty() || !isRestockSlot(inventory, slot) || maximum < 1) return null;
         // Radial retrieval never spends other loose hotbar stacks or loose ender items.
         var sources = new MaterialSupply.Policy(policy.shulkers(), policy.ender(), false, false);
         var trial = new InventoryTransaction(inventory, sources.shulkers() && sources.ender() ? ender : null);

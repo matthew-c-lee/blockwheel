@@ -18,6 +18,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.player.Inventory;
 
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +26,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ConversionController {
-    private record Session(long token, int slot, ItemStack source, FamilyCatalog.Family family,
+    private record Session(long token, int slot, int selectedSlot, ItemStack source, ItemStack mainSource, FamilyCatalog.Family family,
                            FamilyCatalog.Member member, int openedAt) {}
     private FamilyCatalog catalog = FamilyCatalog.empty();
     private FamilyCatalog experimentalCatalog = FamilyCatalog.empty();
@@ -57,7 +58,14 @@ public final class ConversionController {
     public void open(ServerPlayer player, int slot) {
         if (!ServerPlayNetworking.canSend(player, Payloads.Wheel.TYPE)) return;
         Payloads.Wheel wheel = prepare(player, slot);
-        if (wheel != null) ServerPlayNetworking.send(player, wheel);
+        if (wheel != null && wheel.slot() == Inventory.SLOT_OFFHAND) {
+            if (ServerPlayNetworking.canSend(player, Payloads.OffhandWheel.TYPE))
+                ServerPlayNetworking.send(player, new Payloads.OffhandWheel(slot, wheel));
+            else {
+                forget(player); message(player, "message.blockwheel.hold_block");
+                if (ServerPlayNetworking.canSend(player, Payloads.Rejected.TYPE)) ServerPlayNetworking.send(player, new Payloads.Rejected());
+            }
+        } else if (wheel != null) ServerPlayNetworking.send(player, wheel);
         else if (ServerPlayNetworking.canSend(player, Payloads.Rejected.TYPE)) ServerPlayNetworking.send(player, new Payloads.Rejected());
     }
 
@@ -65,6 +73,8 @@ public final class ConversionController {
     public Payloads.Wheel prepare(ServerPlayer player, int slot) {
         forget(player);
         if (!usable(player) || slot < 0 || slot > 8 || slot != player.getInventory().getSelectedSlot()) return null;
+        int selectedSlot = slot; var mainSource = player.getMainHandItem().copy();
+        if (!(mainSource.getItem() instanceof BlockItem)) slot = Inventory.SLOT_OFFHAND;
         ItemStack stack = player.getInventory().getItem(slot);
         if (!(stack.getItem() instanceof BlockItem blockItem)) { message(player, "message.blockwheel.hold_block"); return null; }
         if (!stack.getComponentsPatch().isEmpty()) { message(player, "message.blockwheel.custom_data"); return null; }
@@ -73,7 +83,7 @@ public final class ConversionController {
         var family = views.get(settings).family(blockId).orElse(null);
         if (family == null) { message(player, "message.blockwheel.no_family"); return null; }
         var member = family.member(blockId).orElseThrow();
-        Session session = new Session(++nextToken, slot, stack.copy(), family, member, player.level().getServer().getTickCount());
+        Session session = new Session(++nextToken, slot, selectedSlot, stack.copy(), mainSource, family, member, player.level().getServer().getTickCount());
         sessions.put(player.getUUID(), session);
         List<Payloads.Option> options = family.members().stream().map(form -> new Payloads.Option(
                 form.shape().id(), form.shape().translationKey(), itemId(form.blockId()), form.shape().units())).toList();
@@ -89,7 +99,8 @@ public final class ConversionController {
         if (session == null || session.token() != request.token()) return;
         sessions.remove(player.getUUID()); // Every snapshot can be spent only once.
         if (!usable(player) || player.level().getServer().getTickCount() - session.openedAt() > 2400
-                || player.getInventory().getSelectedSlot() != session.slot()
+                || player.getInventory().getSelectedSlot() != session.selectedSlot()
+                || session.slot() == Inventory.SLOT_OFFHAND && !ItemStack.matches(session.mainSource(), player.getMainHandItem())
                 || !ItemStack.matches(session.source(), player.getInventory().getItem(session.slot()))) {
             message(player, "message.blockwheel.changed"); return;
         }

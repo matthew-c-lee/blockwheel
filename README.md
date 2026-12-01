@@ -1,15 +1,17 @@
 # Blockwheel
 
-**1.0.5 — Radial supply fallback.**
+**1.0.6 — Offhand wheel and honeycomb restock.**
 
 A Fabric mod for **Minecraft Java Edition 26.2**. Hold **R** while holding a building block, point the mouse near another shape in its family, then release **R** to convert the stack. The floating cube-shaped slots combine Minecraft's gray hotbar styling with the supplied radial reference's geometry.
+
+Holding a pickaxe or another non-block in the main hand makes R transform a supported block in the offhand instead. The result stays in that hand, including with Builder Mode off. A main-hand block keeps priority.
 
 <img width="550" height="309" alt="wheel demonstration" src="https://github.com/user-attachments/assets/8e9a6eaf-b487-4091-b435-3812c669987b" />
 
 ## Install
 
 1. Install Fabric Loader **0.19.5 or newer** for Minecraft **26.2**, with **Java 25**.
-2. Put `blockwheel-1.0.5+mc26.2.jar` and **Fabric API 0.160.0+26.2 or newer for 26.2** in your instance's `mods` folder.
+2. Put `blockwheel-1.0.6+mc26.2.jar` and **Fabric API 0.160.0+26.2 or newer for 26.2** in your instance's `mods` folder.
 3. For multiplayer, install both mods on the server as well. Singleplayer includes its own server automatically.
 
 Use a Fabric API build intended for **26.2**. This release does not target Bedrock, Forge, NeoForge, 26.1 or 26.3.
@@ -42,6 +44,8 @@ Supply also restocks items without a conversion family, including netherrack and
 
 Hand restocking defaults to **fewer than 6 items remaining**, adding **up to 32 additional items** per refill. Both values are configurable from 1 to 99 in **Restock**; actual stack capacity and available supplies still limit the result. Five held blocks therefore become 37, rather than being topped up to 64. The **Non-blocks from shulkers** switch can exclude pearls, rockets and food from carried/ender shulker refills while retaining loose-inventory refills and supplies for all supported placeable blocks, decorations and vehicles. It starts on, preserving the existing behavior when Shulker Supply is enabled. See [hand restock settings](docs/RESTOCK.md).
 
+Honeycomb can restock from shulkers after waxing copper or signs in either hand, including with **Non-blocks from shulkers** off. It follows the same supply permissions, quantities and named-slot reserves.
+
 Blockwheel performs its own server-side restocking and does not read Tweakeroo's item filters, threshold or quantity. Tweakeroo is optional; its compatibility guard prevents competing restocks while Builder Mode owns the affected main hand or offhand.
 
 Pick block also fetches non-transformable items by exact match. Existing hotbar and main-inventory matches keep vanilla behavior; enabled supplies add carried shulkers, loose personal ender chest items and shulkers inside that ender chest. Remote access uses the existing player and server gates, and named boxes retain their protected slots.
@@ -66,7 +70,7 @@ The fill button sits to the right of the ender chest/panel; an inventory shortcu
 
 | Input | Action |
 | --- | --- |
-| Hold R | Open the wheel for the stack in your main hand |
+| Hold R | Open the wheel for the main-hand block, or the offhand block when the main hand holds a non-block or is empty |
 | Point near an option | Select the closest icon; the cursor stays visible |
 | Release R after selecting another shape | Convert the held stack in complete batches, then close |
 | Release R in the neutral center, or with the current shape selected | Close without changing anything |
@@ -169,11 +173,11 @@ Install JDK 25 and set `JAVA_HOME` to its installation directory, or put its `bi
 ./gradlew runClientGameTest -PtestLitematica=true
 ```
 
-On Windows use `.\gradlew.bat`. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/libs/`; `runGameTest` also runs the server integration suite on its own. `releaseArtifacts` builds and stages only those two JARs and `SHA256SUMS.txt` in `build/release/`. The installable file is `blockwheel-1.0.5+mc26.2.jar`; its internal mod version is `1.0.5`. No local tool paths or previous caches are required.
+On Windows use `.\gradlew.bat`. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/libs/`; `runGameTest` also runs the server integration suite on its own. `releaseArtifacts` builds and stages only those two JARs and `SHA256SUMS.txt` in `build/release/`. The installable file is `blockwheel-1.0.6+mc26.2.jar`; its internal mod version is `1.0.6`. No local tool paths or previous caches are required.
 
 The client test needs an OpenGL-capable display and a **1600×1000** viewport. Tests include a button form added entirely through data and a registered modded family with smaller stack limits and a three-unit flooring shape. Client scenarios cover inventory controls, native gameplay packets, saved preferences, dedicated-server reconnection and the radial. Test entrypoints, test data and optional compatibility dependencies are excluded from the release JAR.
 
-GitHub Actions runs the build, unit tests and server GameTests on every push/PR and manual dispatch. In **Actions → Build and test → successful run → Artifacts**, download **blockwheel-1.0.5+mc26.2**, extract it, and install the JAR without `-sources`. Client/render tests are opt-in under **Run workflow → client_tests**, with baseline, Mod Menu, Tweakeroo or Litematica profiles; CI uses Xvfb/Mesa and checks captured frames. See [development and CI](docs/DEVELOPMENT.md) for setup, artifact contents and current validation limits.
+GitHub Actions runs the build, unit tests and server GameTests on every push/PR and manual dispatch. In **Actions → Build and test → successful run → Artifacts**, download **blockwheel-1.0.6+mc26.2**, extract it, and install the JAR without `-sources`. Client/render tests are opt-in under **Run workflow → client_tests**, with baseline, Mod Menu, Tweakeroo or Litematica profiles; CI uses Xvfb/Mesa and checks captured frames. See [development and CI](docs/DEVELOPMENT.md) for setup, artifact contents and current validation limits.
 
 The hotbar fixture also reloads synthetic standard/HD resource packs, checks their border profiles and restores vanilla. Screenshot checks read native captures without editing them:
 
