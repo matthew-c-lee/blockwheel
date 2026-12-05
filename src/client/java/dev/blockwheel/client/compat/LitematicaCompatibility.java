@@ -5,6 +5,7 @@ import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.core.BuilderSettings;
 import dev.blockwheel.core.BuilderSettings.Feature;
 import dev.blockwheel.network.BuilderPayloads;
+import dev.blockwheel.server.BundleSupply;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -77,11 +78,14 @@ public final class LitematicaCompatibility {
                 || !client.isWindowActive() || player.hasInfiniteMaterials() || !BuilderClient.settings().active(Feature.RESTOCK)
                 || !ClientPlayNetworking.canSend(BuilderPayloads.SupplyHand.TYPE)
                 || player.containerMenu != player.inventoryMenu || !player.containerMenu.getCarried().isEmpty()
-                || target.isEmpty() || !(target.getItem() instanceof BlockItem) || !target.getComponentsPatch().isEmpty()
-                || BuilderClient.material(target) == null && !BuilderClient.settings().shulkerSupply()) return false;
-        // Keep Litematica's normal picking and existing offhand matches in charge of local exact items.
-        return player.getInventory().findSlotMatchingItem(target) == -1
-                && !ItemStack.isSameItemSameComponents(player.getOffhandItem(), target);
+                || target.isEmpty() || !(target.getItem() instanceof BlockItem) || !target.getComponentsPatch().isEmpty()) return false;
+        if (ItemStack.isSameItemSameComponents(player.getMainHandItem(), target)
+                || ItemStack.isSameItemSameComponents(player.getOffhandItem(), target)) return false;
+        boolean bundled = BundleSupply.containsExact(player.getInventory(), target);
+        if (BuilderClient.material(target) == null && !BuilderClient.settings().shulkerSupply() && !bundled) return false;
+        int loose = player.getInventory().findSlotMatchingItem(target);
+        // Keep direct hotbar picks native; bundle-related main-storage picks use the atomic loose-first path.
+        return loose == -1 || loose >= 9 && bundled;
     }
 
     /** True means this attempt waits for authoritative supply instead of running a competing local swap. */

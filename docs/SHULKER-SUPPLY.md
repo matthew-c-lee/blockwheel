@@ -4,7 +4,7 @@ Shulker Supply extends Builder Mode's existing restocker and pick block. It with
 
 ## Enable it
 
-1. Install Blockwheel 1.0.6 on both client and server. The dependency minimums remain Fabric Loader 0.19.5, Fabric API 0.160.0+26.2 and Java 25.
+1. Install Blockwheel 1.0.8 on both client and server. The dependency minimums remain Fabric Loader 0.19.5, Fabric API 0.160.0+26.2 and Java 25.
 2. Open your inventory and left-click the Builder icon to enable **Builder Mode**.
 3. Right-click the Builder switch, select **Supply**, and enable **Shulker Supply**.
 4. Choose whether to enable remote ender chest access, **Pick from stored supplies**, **Show stored material totals** and **Non-blocks from shulkers**.
@@ -40,6 +40,8 @@ The radial first tries its ordinary held/main-inventory conversion. If it cannot
 
 Within each tier, exact requested shapes come first, then canonical base blocks, then other compatible forms. Ties use stable outer and inner slot order. Sources can combine: a refill needing 63 stairs can consume 20 loose blocks, 30 blocks from an unnamed carried box and 13 available blocks from a named box. An unnamed remote box takes priority over a named carried box.
 
+Hand restock merges matching loose main-storage items first, then adds complete supplied batches within the remaining refill amount in the same atomic operation. One loose dark oak slab plus three logs adds 25 slabs under an Add up to 32 limit. It does not consume a fourth log and return the loose slab as change, and crossing the trigger threshold during that planned merge does not stop the rest of the refill.
+
 Carried shulkers may occupy any ordinary inventory or hotbar slot. Automatic restocking never spends other loose hotbar building stacks. Explicit pick block may use those stacks because the player requested a new shape. Neither operation uses offhand or armor sources. Restocking and material tooltips use only shulkers inside the ender chest. Explicit pick block can additionally withdraw loose ender chest items, under the same remote policy.
 
 Priorities yield to material conservation, named reserves and capacity. If preferred material would require physical change that cannot fit, an exact combination from lower-priority sources may be used. A smaller safe output is also possible. If no complete physical result fits, all original items remain.
@@ -71,6 +73,8 @@ Set the value to `false` to forbid remote supply and its tooltip counts for ever
 In singleplayer, the integrated server uses the instance's same config directory. Multiplayer requires the mod on the server as well as the client. Access is to that player's ender chest only, with no shared or arbitrary remote inventories. A ready-to-copy [example config](../examples/blockwheel-server.json) is included.
 
 ## Pick block and restocking
+
+Easy Place additionally retrieves exact copies from carried bundles without requiring Shulker Supply. Its request uses loose exact main-storage copies, then bundles, then the ordinary conversion/shulker planner. Bundles are not added to ordinary hand-restock, pick, radial or deposit sources. See [Easy Place bundle supply](LITEMATICA.md).
 
 Restocking follows confirmed placement, successful item use or completed food consumption in either hand. It refills the hand that used the item, including an exhausted offhand, without using the other hand as a donor. It defaults to triggering below six remaining items and adding up to thirty-two additional items; both numbers are configurable in Restock. Actual stack capacity and available supplies still cap each refill. Netherrack and other items without transformations use exact matching across the same loose/carried/remote tiers; snowballs and food can also refill. The Non-blocks from shulkers switch can restrict non-block automatic refills to ordinary main inventory while retaining block shulker supplies and explicit pick block. Different components never merge, and exact refills do not change the items being withdrawn. Uses that return a different item in hand retain vanilla's result. An intentional drop, inventory move or selection change does not create a future refill template. Restocking exhaustion is silent; no insufficient-material action-bar message is shown. See [hand restock preferences](RESTOCK.md).
 

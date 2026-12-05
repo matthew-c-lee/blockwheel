@@ -19,8 +19,8 @@ In PowerShell use `.\gradlew.bat`. The checked-in wrapper supplies Gradle 9.5.1 
 `releaseArtifacts` builds and stages these files in `build/release/` using Gradle's actual production archive outputs:
 
 ```text
-blockwheel-1.0.6+mc26.2.jar
-blockwheel-1.0.6+mc26.2-sources.jar
+blockwheel-1.0.8+mc26.2.jar
+blockwheel-1.0.8+mc26.2-sources.jar
 SHA256SUMS.txt
 ```
 
@@ -38,7 +38,7 @@ Read-only repository permissions, a 30-minute timeout and cancellation of supers
 
 Action majors were checked against their maintainers' documentation on November 24, 2026: [checkout v7](https://github.com/actions/checkout), [setup-java v6](https://github.com/actions/setup-java), [setup-gradle v6](https://github.com/gradle/actions) and [upload-artifact v7](https://github.com/actions/upload-artifact). The Gradle action uses its documented basic cache provider.
 
-Successful verification uploads **blockwheel-1.0.6+mc26.2**, with the name derived from `gradle.properties`. In the repository, open **Actions → Build and test → successful run → Artifacts**, download/extract that bundle, then install the JAR without `-sources`. Only the two production archives and their checksums are uploaded there. Test mods, third-party mods, Minecraft assets and runtime caches cannot enter this bundle. Reports and logs are uploaded separately as **blockwheel-verification-<attempt>**, even if verification fails; installable bundles are uploaded only after success. Artifact retention is 30 days for binaries and 14 days for diagnostics, subject to repository policy.
+Successful verification uploads **blockwheel-1.0.8+mc26.2**, with the name derived from `gradle.properties`. In the repository, open **Actions → Build and test → successful run → Artifacts**, download/extract that bundle, then install the JAR without `-sources`. Only the two production archives and their checksums are uploaded there. Test mods, third-party mods, Minecraft assets and runtime caches cannot enter this bundle. Reports and logs are uploaded separately as **blockwheel-verification-<attempt>**, even if verification fails; installable bundles are uploaded only after success. Artifact retention is 30 days for binaries and 14 days for diagnostics, subject to repository policy.
 
 The repository already has `origin` configured as `https://github.com/matthew-c-lee/blockwheel.git`. After reviewing and committing the local changes, push your branch normally and open a PR if appropriate. No publishing tokens or other secrets are needed. If Actions is disabled, enable it under **Settings → Actions → General** and allow the official GitHub/Gradle actions. Manual dispatch becomes available after the workflow is present on the default branch. This workflow does not publish to GitHub Releases, Modrinth or CurseForge.
 
@@ -67,7 +67,7 @@ Screenshots are under `build/run/clientGameTest/screenshots/`. Install Python 3 
 
 ## Validation in this workspace
 
-Unlike [VERIFICATION.md](VERIFICATION.md), which records the earlier release environment, this section describes this checkout's checks on November 24–29, 2026.
+Unlike [VERIFICATION.md](VERIFICATION.md), which records the earlier release environment, this section records dated checks in this checkout.
 
 The checks below ran before the version-only bump to **1.0.1**, while the mod metadata still read `1.0.0`. Tests were not rerun for that version bump, as requested.
 
@@ -113,3 +113,11 @@ All **12 UI frame checks**, both staged 1.0.5 JAR checksums, runtime archive exc
 On November 30, 2026, **1.0.6** adds server-selected offhand radial conversions when the main hand is empty or holds a non-block, plus honeycomb building supply after successful waxing. `build runGameTest releaseArtifacts runClientGameTest -PtestLitematica=true -PtestTweakeroo=true` completed successfully with **93 JUnit tests**, zero failures/errors, and **284 required server GameTests**. New server cases cover main-hand priority, unchanged tool components, bounded offhand payloads, stale/replayed requests, selected-slot and both-hand binding, physical fractions, output caps, Builder consolidation, supplied batches, atomic capacity failure and native copper/sign waxing with non-block shulker access disabled.
 
 The focused native client run with Tweakeroo and the full compatibility suite passed on Windows/OpenGL at 1600×1000. Native R input covers a tool or empty main hand, main-block priority, cancellation after hand/slot changes, physical leftovers and a supplied offhand trapdoor batch. Native right clicks wax copper and refill honeycomb in both hands from carried/ender named boxes. Both existing Easy Place paths also passed. All **12 UI frame checks**, both release checksums, archive exclusions, `actionlint` and `git diff --check` passed; the production building-supply tag contains honeycomb and excludes test fixtures. No dependency changed or remote Actions run was launched.
+
+On December 4, 2026, **1.0.7** stages matching loose main-storage copies before completing a hand refill with exact supplied batches. One loose dark oak slab plus three logs adds 25 slabs within the configured 32-item limit, without recreating the loose slab as physical change. Three new server regressions failed before the fix. `build runGameTest releaseArtifacts` then passed with **93 JUnit tests**, zero failures/errors, and **291 required server GameTests**. Coverage includes both hands, carried/ender and named/unnamed sources, reserves/metadata, combined source tiers, quantity/native capacity, restricted supplies, unchanged boxed-only physical change and stale all-or-nothing commits.
+
+The full `runClientGameTest -PtestLitematica=true -PtestTweakeroo=true` suite passed on Windows/OpenGL at 1600×1000, including the new native right-click offhand slab placement: six held slabs become five after placement, then thirty after the combined refill, with the loose slab consumed, three boxed logs spent and the named pickaxe unchanged. An initial chest test failure sampled the server while the second click was still pending (stairs remained on the cursor); the test now uses Fabric's serverbound-packet synchronization before its unchanged authoritative assertion. Both Easy Place paths, all **12 UI frame checks**, both 1.0.7 release checksums, archive exclusions and `git diff --check` passed. No dependency changed or remote Actions run was launched.
+
+The December 4, 2026 **1.0.8** follow-up adds exact carried-bundle withdrawal only to schematic hand supply. `build runGameTest releaseArtifacts` passed with **93 JUnit tests**, zero failures/errors, and **300 required server GameTests**. New cases cover exact/loose priority, a partial bundle combined with family conversion, component matching, names/order/selection, held-bundle displacement, blocked capacity, stale bundle/hand snapshots, Builder/Restock gates, excluded remote/offhand/nested sources, native stack limits and unchanged ordinary-restock donors. Initial cases failed against the earlier implementation; an overweight-bundle fixture needed an unselected constructor because vanilla rejects its invalid stack when creating a mutable selected view.
+
+The focused `LitematicaClientTests` run with both `-PtestLitematica=true -PtestTweakeroo=true` passed on Windows/OpenGL at 1600×1000. Both native Easy Place paths cover single-click bundle-only placement with Shulker Supply off, loose exact copies before bundled ones, conversion around a locked bundle, bundled netherrack without a family, a carried hotbar bundle, retained metadata/selection and target/slot cancellation during bundled supply. An initial native assertion expected physical change in the next slot; the planner correctly reused the newly emptied source slot, and the fixture now checks that actual destination. Both staged 1.0.8 checksums, archive exclusions and `git diff --check` passed. The full client/render suite was not rerun for this follow-up; its prior 1.0.7 results remain recorded separately. No dependency changed or remote run was launched.

@@ -248,14 +248,27 @@ public final class BuilderInventory {
         if (!held.isEmpty() && !ItemStack.isSameItemSameComponents(held, reference)) return null;
         int wanted = Math.min(amount, trial.limit(reference) - held.getCount());
         if (wanted <= 0) return null;
-        if (material == null) {
-            return acquireExact(trial, reference, wanted, policy, (candidate, count) -> {
-                candidate.set(slot, reference.copyWithCount(candidate.get(slot).getCount() + count)); return true;
-            });
-        }
-        return acquire(trial, material, wanted, policy, (candidate, count) -> {
+        BiPredicate<InventoryTransaction, Integer> finish = (candidate, count) -> {
             candidate.set(slot, reference.copyWithCount(candidate.get(slot).getCount() + count)); return true;
-        });
+        };
+        if (material == null) return acquireExact(trial, reference, wanted, policy, finish);
+        var sources = MaterialSupply.collect(trial, materials, material, policy);
+        int merged = 0;
+        for (var source : sources) {
+            if (source.tier() != 0 || source.form().item() != reference.getItem()) continue;
+            int take = Math.min(wanted - merged, source.available(trial));
+            source.remove(trial, take); merged += take;
+            if (merged == wanted) break;
+        }
+        if (merged > 0) {
+            // Merge loose copies first, then fit whole supplied batches without recreating those copies as change.
+            int loose = merged;
+            var batches = acquireBatches(trial, material, wanted - loose, sources,
+                    (candidate, count) -> finish.test(candidate, loose + count));
+            return batches != null ? new Plan(batches.transaction(), loose + batches.count())
+                    : finishAcquisition(trial, material, 0, loose, finish);
+        }
+        return acquire(trial, material, wanted, sources, finish);
     }
 
     /** Restock only the selected main hand or offhand, never inactive hotbar/storage/equipment slots. */
@@ -265,7 +278,7 @@ public final class BuilderInventory {
 
     /** Bootstrap schematic placement with the restock source scope and additional-quantity limit. */
     public Plan supplyHand(Inventory inventory, Container ender, MaterialSupply.Policy policy, int slot, ItemStack target, int amount) {
-        return supplyHand(inventory, ender, policy, slot, target, amount, false);
+        return supplyHand(inventory, ender, policy, slot, target, amount, false, true);
     }
 
     /** Complete a failed manual conversion with restock supply, including any needed held material. */
@@ -273,24 +286,42 @@ public final class BuilderInventory {
         if (target.isEmpty() || !isRestockSlot(inventory, slot) || maximum < 1) return null;
         // Keep existing exact-target retrieval ahead of converting more stored material.
         var exact = retrieveExact(inventory, ender, policy, slot, target, maximum);
-        return exact != null ? exact : supplyHand(inventory, ender, policy, slot, target, maximum, true);
+        return exact != null ? exact : supplyHand(inventory, ender, policy, slot, target, maximum, true, false);
     }
 
     private Plan supplyHand(Inventory inventory, Container ender, MaterialSupply.Policy policy, int slot,
-                            ItemStack target, int amount, boolean includeHeld) {
+                            ItemStack target, int amount, boolean includeHeld, boolean includeBundles) {
         if (target.isEmpty() || !isRestockSlot(inventory, slot) || (!includeHeld && slot == Inventory.SLOT_OFFHAND) || amount < 1) return null;
         var permitted = new MaterialSupply.Policy(policy.shulkers(), policy.ender(), false, false);
         var trial = new InventoryTransaction(inventory, permitted.shulkers() && permitted.ender() ? ender : null);
         int desired = Math.min(amount, trial.limit(target));
         var material = materials.resolve(target);
         var finish = handDestination(slot, target);
-        if (material == null) return acquireExact(trial, target, desired, permitted, finish);
+        int exact = 0;
+        if (includeBundles) {
+            for (var source : MaterialSupply.collectExact(trial, target, MaterialSupply.Policy.mainOnly())) {
+                int take = Math.min(desired - exact, source.available(trial)); source.remove(trial, take); exact += take;
+                if (exact == desired) break;
+            }
+            exact += BundleSupply.withdrawExact(trial, target, desired - exact);
+        }
+        int supplied = exact;
+        BiPredicate<InventoryTransaction, Integer> combined = (candidate, count) -> finish.test(candidate, supplied + count);
+        if (material == null) {
+            var additional = acquireExact(trial, target, desired - supplied, permitted, combined);
+            if (additional != null) return new Plan(additional.transaction(), supplied + additional.count());
+            if (supplied == 0) return null;
+            trial.flushContainers();
+            return finish.test(trial, supplied) ? new Plan(trial, supplied) : null;
+        }
         var sources = new ArrayList<>(MaterialSupply.collect(trial, materials, material, permitted));
         var held = includeHeld ? materials.resolve(trial.get(slot)) : null;
         // Only an explicit radial conversion may spend its held source, after ordinary restock donors.
         if (held != null && held.family() == material.family())
             sources.add(new MaterialSupply.Source(false, slot, -1, 0, Integer.MAX_VALUE, slot, held.form()));
-        return acquire(trial, material, desired, sources, finish);
+        var additional = acquire(trial, material, desired - supplied, sources, combined);
+        if (additional != null) return new Plan(additional.transaction(), supplied + additional.count());
+        return supplied == 0 ? null : finishAcquisition(trial, material, 0, supplied, finish);
     }
 
     public Plan pick(Inventory inventory, int slot, Item target) {

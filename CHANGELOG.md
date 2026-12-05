@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.8 — Easy Place bundle supply
+
+- Let Easy Place retrieve exact requested blocks from carried bundles through the server's atomic hand-supply request. Use loose exact copies first, then bundled copies, then the existing compatible material and enabled shulker supplies.
+- Prevent a matching bundle from blocking main-storage picking or family conversion. Preserve bundle metadata, content order and unrelated item selection, including when the source bundle occupies the selected hotbar slot.
+- Keep bundle access limited to Easy Place with Builder Mode and Hand restock enabled. Bundles do not need Shulker Supply; offhand, remote and nested bundles are excluded. Preserve single-click placement, bounded quantities and cancellation when the target or selected slot changes.
+
+## 1.0.7 — Loose-first hand restock
+
+- Merge matching loose main-inventory items before converting more family material during hand restock, then add complete supplied batches in the same transaction. One loose dark oak slab plus three supplied logs now adds 25 slabs within an Add up to 32 limit, clearing the loose slab instead of recreating it as change.
+- Keep both hands, actual stack limits, source permissions, protected named slots and stale-inventory validation under the same atomic refill. Refills without loose matching copies retain physical-change handling.
+
 ## 1.0.6 — Offhand wheel and honeycomb restock
 
 - Transform a supported offhand block with R when the main hand holds a non-block or is empty. The result stays in the offhand; main-hand blocks retain priority. Both hands and the selected slot are validated before conversion.

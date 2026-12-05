@@ -239,8 +239,7 @@ public final class BuilderController {
         if (itemId == null) return false;
         var target = new ItemStack(BuiltInRegistries.ITEM.getValue(itemId));
         if (!(target.getItem() instanceof BlockItem) || !target.isItemEnabled(player.level().enabledFeatures())
-                || ItemStack.isSameItemSameComponents(held, target)
-                || materials(player).resolve(target) == null && !settings(player).shulkerSupply()) return false;
+                || ItemStack.isSameItemSameComponents(held, target)) return false;
         busy.add(player.getUUID());
         try {
             var sources = supplyPolicy(player, false, false);

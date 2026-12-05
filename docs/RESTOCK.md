@@ -17,9 +17,13 @@ Both hands use these settings independently. Placing a block, throwing an item o
 
 Refills use the existing ordered source planner, family ratios, named-slot reserves and physical change. Unsafe or unavailable refills leave the inventory unchanged. Drops, intentional slot changes and inventory moves do not trigger them. The quantity setting applies to hand restocking; pickup routing, pick block and manual radial conversions retain their own existing limits.
 
+Matching loose items in main inventory merge into the hand first. The same refill then uses complete conversion batches from the remaining permitted material, up to the additional-quantity and stack limits. For example, one loose dark oak slab plus three supplied logs adds 25 slabs with **Add up to 32**. It consumes the loose slab and leaves the next log whole. Both parts commit together; the refill continues even when the loose item alone would take the hand above the trigger threshold. With no matching loose items, the existing physical-change behavior remains available.
+
 ## Litematica Easy Place
 
 With optional Litematica, Hand restock also supplies a missing Easy Place block before placement. A single click waits for the supplied item and resumes placement once while the original target remains valid. Initial acquisition uses **Add up to** and Litematica's pick-slot rules; subsequent placement uses the normal threshold. Both use the same material planner and supply gates. See [Easy Place](LITEMATICA.md).
+
+This initial Easy Place request can also retrieve exact copies from carried bundles, after loose matching main-storage items and before conversion or shulker supplies. Bundle extraction does not require Shulker Supply and remains scoped to Easy Place; ordinary after-use hand restock does not withdraw from bundles.
 
 The radial also reuses material acquisition when its ordinary conversion cannot produce a complete item and Builder Mode is enabled. It can obtain the selected shape from compatible main storage and enabled shulkers, including combining the held source with supplied material. This is an explicit manual action: its cap remains one target stack, independent of the automatic Hand restock toggle, threshold and additional amount. Source permissions, named reserves and physical capacity remain mandatory. Automatic hand restock and Easy Place do not spend the loose held item as a donor.
 

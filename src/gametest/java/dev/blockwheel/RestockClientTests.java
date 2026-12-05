@@ -19,6 +19,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -134,6 +136,7 @@ public final class RestockClientTests implements FabricClientGameTest {
                     throw new AssertionError("Native block use did not retain its eleven-item shulker refill");
                 }
                 offhandRestock(context, server, connection);
+                mixedOffhandRestock(context, server, connection);
                 persisted = BuilderClient.settings(); save = world.getWorldSave();
             }
             try (var reopened = save.open()) {
@@ -143,7 +146,7 @@ public final class RestockClientTests implements FabricClientGameTest {
                     throw new AssertionError("Custom refill preferences did not persist in player data");
                 }
             }
-            Blockwheel.LOGGER.info("Restock client tests passed: unbound hotkeys, single-press toggle/dump, native sliders/arrows, additional amount, offhand placement/use/consumption, non-block guard and saved custom settings");
+            Blockwheel.LOGGER.info("Restock client tests passed: unbound hotkeys, single-press toggle/dump, native sliders/arrows, additional amount, offhand placement/use/consumption, combined loose-slab/boxed-log refill, non-block guard and saved custom settings");
         } finally {
             context.getInput().releaseKey(BlockwheelClient.TOGGLE_BUILDER); context.getInput().releaseKey(BlockwheelClient.FILL_NAMED_SHULKERS);
             context.runOnClient(client -> {
@@ -206,6 +209,43 @@ public final class RestockClientTests implements FabricClientGameTest {
                 && connection.getServerPlayer().getMainHandItem().is(Items.DIAMOND_PICKAXE))) {
             throw new AssertionError("Completed offhand eating did not restock or changed the main hand");
         }
+    }
+    private void mixedOffhandRestock(ClientGameTestContext context, TestServerContext server, TestServerConnection connection) {
+        var previous = BuilderClient.settings();
+        var mixed = previous.withFeature(Feature.EXPERIMENTAL_WOOD, true).withRestock(RestockSettings.DEFAULT);
+        context.runOnClient(client -> BuilderClient.request(mixed)); context.waitFor(client -> BuilderClient.settings().equals(mixed));
+        var tool = new ItemStack(Items.DIAMOND_PICKAXE); tool.set(DataComponents.CUSTOM_NAME, Component.literal("Keep this tool"));
+        tool.set(DataComponents.DAMAGE, 17);
+        seed(context, server, connection, player -> {
+            player.getInventory().setItem(0, tool.copy());
+            player.getInventory().setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.DARK_OAK_SLAB, 6));
+            player.getInventory().setItem(9, new ItemStack(Items.DARK_OAK_SLAB));
+            player.getInventory().setItem(5, new ItemStack(Items.DARK_OAK_LOG, 64));
+            player.getEnderChestInventory().setItem(0, ShulkerSupplyGameTests.box(true, new ItemStack(Items.DARK_OAK_LOG, 5)));
+        });
+        var floor = server.computeOnServer(value -> {
+            var position = connection.getServerPlayer().blockPosition().offset(-2, -1, 1);
+            value.overworld().setBlockAndUpdate(position, Blocks.STONE.defaultBlockState());
+            value.overworld().setBlockAndUpdate(position.above(), Blocks.AIR.defaultBlockState()); return position;
+        });
+        context.waitFor(client -> client.level.getBlockState(floor).is(Blocks.STONE));
+        var angles = context.computeOnClient(client -> {
+            var delta = Vec3.atCenterOf(floor).add(0, .5, 0).subtract(client.player.getEyePosition());
+            return new float[]{(float) Math.toDegrees(Math.atan2(-delta.x, delta.z)),
+                    (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)))};
+        });
+        context.getInput().lookAt(angles[0], angles[1]); context.waitTicks(2); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.waitFor(client -> client.level.getBlockState(floor.above()).is(Blocks.DARK_OAK_SLAB)
+                && client.player.getOffhandItem().is(Items.DARK_OAK_SLAB) && client.player.getOffhandItem().getCount() == 30
+                && client.player.getInventory().getItem(9).isEmpty());
+        context.waitTicks(3);
+        if (!server.computeOnServer(value -> {
+            var player = connection.getServerPlayer();
+            return player.getOffhandItem().getCount() == 30 && player.getInventory().getItem(9).isEmpty()
+                    && inside(player.getEnderChestInventory().getItem(0)) == 2 && player.getInventory().getItem(5).getCount() == 64
+                    && ItemStack.matches(tool, player.getMainHandItem());
+        })) throw new AssertionError("Native slab placement did not combine one loose slab and three boxed logs in one refill");
+        context.runOnClient(client -> BuilderClient.request(previous)); context.waitFor(client -> BuilderClient.settings().equals(previous));
     }
     private void slider(ClientGameTestContext context, String prefix, int count) {
         var point = context.computeOnClient(client -> {

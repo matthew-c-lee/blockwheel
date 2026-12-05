@@ -93,9 +93,14 @@ public final class StorageTransferClientTests implements FabricClientGameTest {
             connection.waitForClientboundPackets(); context.waitTicks(2);
             click(context, 0); click(context, 54);
             context.waitFor(client -> client.player.getMainHandItem().is(Items.STONE_BRICK_STAIRS) && client.player.getMainHandItem().getCount() == 17);
+            // This unchanged stack is predicted locally; wait for both clicks before checking authoritative storage.
+            connection.waitForServerboundPackets();
             if (!server.computeOnServer(value -> connection.getServerPlayer().getMainHandItem().is(Items.STONE_BRICK_STAIRS)
                     && connection.getServerPlayer().getInventory().countItem(Items.STONE_BRICKS) == 0))
-                throw new AssertionError("Native chest-to-hotbar transfer normalized a building item");
+                throw new AssertionError("Native chest-to-hotbar state: " + server.computeOnServer(value -> "hand="
+                        + connection.getServerPlayer().getMainHandItem() + ", base=" + connection.getServerPlayer().getInventory().countItem(Items.STONE_BRICKS)
+                        + ", cursor=" + connection.getServerPlayer().containerMenu.getCarried()
+                        + ", chest=" + connection.getServerPlayer().containerMenu.getSlot(0).getItem()));
             context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
         }
         Blockwheel.LOGGER.info("Chest transfer client tests passed: native cursor placement, shift-click merging and unchanged hotbar shapes");

@@ -126,6 +126,11 @@ public final class MaterialSupply {
     private static long stackUnits(ItemStack stack, BlockMaterials materials, BlockMaterials.Family family) {
         var material = materials.resolve(stack);
         if (material != null && material.family() == family) return (long) stack.getCount() * material.form().units();
+        if (BundleSupply.supported(stack)) return stack.getOrDefault(DataComponents.BUNDLE_CONTENTS,
+                net.minecraft.world.item.component.BundleContents.EMPTY).itemCopyStream().mapToLong(content -> {
+            var inner = materials.resolve(content);
+            return inner != null && inner.family() == family ? (long) content.getCount() * inner.form().units() : 0;
+        }).sum();
         if (!InventoryTransaction.supportedShulker(stack)) return 0;
         return stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().mapToLong(content -> {
             var inner = materials.resolve(content);

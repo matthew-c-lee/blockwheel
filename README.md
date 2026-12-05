@@ -1,6 +1,6 @@
 # Blockwheel
 
-**1.0.6 — Offhand wheel and honeycomb restock.**
+**1.0.8 — Easy Place bundle supply.**
 
 A Fabric mod for **Minecraft Java Edition 26.2**. Hold **R** while holding a building block, point the mouse near another shape in its family, then release **R** to convert the stack. The floating cube-shaped slots combine Minecraft's gray hotbar styling with the supplied radial reference's geometry.
 
@@ -11,7 +11,7 @@ Holding a pickaxe or another non-block in the main hand makes R transform a supp
 ## Install
 
 1. Install Fabric Loader **0.19.5 or newer** for Minecraft **26.2**, with **Java 25**.
-2. Put `blockwheel-1.0.6+mc26.2.jar` and **Fabric API 0.160.0+26.2 or newer for 26.2** in your instance's `mods` folder.
+2. Put `blockwheel-1.0.8+mc26.2.jar` and **Fabric API 0.160.0+26.2 or newer for 26.2** in your instance's `mods` folder.
 3. For multiplayer, install both mods on the server as well. Singleplayer includes its own server automatically.
 
 Use a Fabric API build intended for **26.2**. This release does not target Bedrock, Forge, NeoForge, 26.1 or 26.3.
@@ -46,6 +46,8 @@ Hand restocking defaults to **fewer than 6 items remaining**, adding **up to 32 
 
 Honeycomb can restock from shulkers after waxing copper or signs in either hand, including with **Non-blocks from shulkers** off. It follows the same supply permissions, quantities and named-slot reserves.
 
+Hand restock uses matching loose main-inventory items first, then adds complete supplied batches in the same operation. With Add up to 32, one loose dark oak slab and three supplied logs add 25 slabs, consuming the loose slab and leaving the next log whole.
+
 Blockwheel performs its own server-side restocking and does not read Tweakeroo's item filters, threshold or quantity. Tweakeroo is optional; its compatibility guard prevents competing restocks while Builder Mode owns the affected main hand or offhand.
 
 Pick block also fetches non-transformable items by exact match. Existing hotbar and main-inventory matches keep vanilla behavior; enabled supplies add carried shulkers, loose personal ender chest items and shulkers inside that ender chest. Remote access uses the existing player and server gates, and named boxes retain their protected slots.
@@ -59,6 +61,8 @@ Remote access is performed by the server and can be disabled in `config/blockwhe
 See the [Builder Mode guide](docs/BUILDER-MODE.md), [Shulker Supply guide and server configuration](docs/SHULKER-SUPPLY.md), [architecture](docs/ARCHITECTURE.md), [Tweakeroo compatibility](docs/TWEAKEROO.md) and [release verification](docs/VERIFICATION.md).
 
 With **Litematica Easy Place**, enabled Hand restock can also fetch a missing schematic block before placement, using the configured amount and enabled supplies. Litematica keeps its own pick slots and placement controls. See [Easy Place integration](docs/LITEMATICA.md).
+
+Easy Place uses loose exact copies first, then exact copies inside carried bundles, then compatible family material and enabled shulker supplies. Bundle retrieval works with Shulker Supply off. It preserves the bundle and its other contents, and a bundle that cannot supply the item does not block the other sources.
 
 ## Fill named ender shulkers
 
@@ -173,11 +177,11 @@ Install JDK 25 and set `JAVA_HOME` to its installation directory, or put its `bi
 ./gradlew runClientGameTest -PtestLitematica=true
 ```
 
-On Windows use `.\gradlew.bat`. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/libs/`; `runGameTest` also runs the server integration suite on its own. `releaseArtifacts` builds and stages only those two JARs and `SHA256SUMS.txt` in `build/release/`. The installable file is `blockwheel-1.0.6+mc26.2.jar`; its internal mod version is `1.0.6`. No local tool paths or previous caches are required.
+On Windows use `.\gradlew.bat`. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/libs/`; `runGameTest` also runs the server integration suite on its own. `releaseArtifacts` builds and stages only those two JARs and `SHA256SUMS.txt` in `build/release/`. The installable file is `blockwheel-1.0.8+mc26.2.jar`; its internal mod version is `1.0.8`. No local tool paths or previous caches are required.
 
 The client test needs an OpenGL-capable display and a **1600×1000** viewport. Tests include a button form added entirely through data and a registered modded family with smaller stack limits and a three-unit flooring shape. Client scenarios cover inventory controls, native gameplay packets, saved preferences, dedicated-server reconnection and the radial. Test entrypoints, test data and optional compatibility dependencies are excluded from the release JAR.
 
-GitHub Actions runs the build, unit tests and server GameTests on every push/PR and manual dispatch. In **Actions → Build and test → successful run → Artifacts**, download **blockwheel-1.0.6+mc26.2**, extract it, and install the JAR without `-sources`. Client/render tests are opt-in under **Run workflow → client_tests**, with baseline, Mod Menu, Tweakeroo or Litematica profiles; CI uses Xvfb/Mesa and checks captured frames. See [development and CI](docs/DEVELOPMENT.md) for setup, artifact contents and current validation limits.
+GitHub Actions runs the build, unit tests and server GameTests on every push/PR and manual dispatch. In **Actions → Build and test → successful run → Artifacts**, download **blockwheel-1.0.8+mc26.2**, extract it, and install the JAR without `-sources`. Client/render tests are opt-in under **Run workflow → client_tests**, with baseline, Mod Menu, Tweakeroo or Litematica profiles; CI uses Xvfb/Mesa and checks captured frames. See [development and CI](docs/DEVELOPMENT.md) for setup, artifact contents and current validation limits.
 
 The hotbar fixture also reloads synthetic standard/HD resource packs, checks their border profiles and restores vanilla. Screenshot checks read native captures without editing them:
 
