@@ -3,6 +3,7 @@ package dev.blockwheel.server;
 import dev.blockwheel.core.ConversionPlan;
 import dev.blockwheel.core.MaterialWithdrawal;
 import dev.blockwheel.core.StorageCompaction;
+import dev.blockwheel.data.BucketRestock;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -245,10 +246,11 @@ public final class BuilderInventory {
         var material = materials.resolve(reference);
         var trial = new InventoryTransaction(inventory, policy.shulkers() && policy.ender() ? ender : null);
         ItemStack held = trial.get(slot);
-        if (!held.isEmpty() && !ItemStack.isSameItemSameComponents(held, reference)) return null;
-        int wanted = Math.min(amount, trial.limit(reference) - held.getCount());
+        boolean bucketReplacement = BucketRestock.isReplacement(reference, held);
+        if (!held.isEmpty() && !ItemStack.isSameItemSameComponents(held, reference) && !bucketReplacement) return null;
+        int wanted = Math.min(amount, trial.limit(reference) - (bucketReplacement ? 0 : held.getCount()));
         if (wanted <= 0) return null;
-        BiPredicate<InventoryTransaction, Integer> finish = (candidate, count) -> {
+        BiPredicate<InventoryTransaction, Integer> finish = bucketReplacement ? handDestination(slot, reference) : (candidate, count) -> {
             candidate.set(slot, reference.copyWithCount(candidate.get(slot).getCount() + count)); return true;
         };
         if (material == null) return acquireExact(trial, reference, wanted, policy, finish);

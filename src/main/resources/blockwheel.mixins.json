@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.blockwheel.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": ["ItemPickupMixin", "MenuTransactionMixin", "PlacementRestockMixin", "ConsumableRestockMixin", "PickBlockMixin", "EnderSupplyInvalidationMixin", "AxeItemAccessor"],
+  "mixins": ["ItemPickupMixin", "MenuTransactionMixin", "PlacementRestockMixin", "ConsumableRestockMixin", "BucketInteractionRestockMixin", "PickBlockMixin", "EnderSupplyInvalidationMixin", "AxeItemAccessor"],
   "injectors": {"defaultRequire": 1}
 }

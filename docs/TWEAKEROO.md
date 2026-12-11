@@ -12,10 +12,14 @@ Blockwheel therefore implements family-aware restocking on the server and adds a
 
 - Builder Mode and its hand-restock feature are enabled by the server.
 - The affected hand is the local player's main hand or offhand.
-- The reference is an ordinary member of a supported base-bearing family, or Shulker Supply is active and the reference can use exact quantity restocking. Damageable tools retain Tweakeroo's own handling.
+- The reference is an ordinary member of a supported base-bearing family, a supported bucket, or Shulker Supply is active and the reference can use exact quantity restocking. Damageable tools retain Tweakeroo's own handling.
 - The normal inventory menu is active and its cursor is empty.
 
 In that case, the two Tweakeroo restock entrypoints are cancelled for that operation. Successful placement drives the server restocker. The same shared planner handles exact-shape donors, base material, other family forms, capacity and physical change.
+
+Buckets are controlled with the default Builder hand-restock feature even while Shulker Supply is off. The server preserves vanilla's returned bucket in main storage and supplies the original bucket type atomically, including after fluid/solid placement, filling, entity interaction and completed milk drinking. If the returned item cannot fit, it remains in hand. Turning off Builder Mode or Hand restock releases the same bucket reference back to Tweakeroo.
+
+Bucket ownership also checks the current hand so a stale Tweakeroo item reference cannot replace an already controlled bucket. Tweakeroo's consumption mixin additionally invokes its restocker on integrated-server players; that bucket callback is suppressed using the server's Builder/Restock state, keeping client slot operations out of the authoritative consumption transaction.
 
 Tweakeroo is optional. Blockwheel does not link its classes from the core engine, require it as a dependency, change its configuration, or read its restock item filters/threshold/amount. The shared **Restock** page controls Blockwheel's trigger and additional quantity in either hand, defaulting to fewer than six items and up to thirty-two additional items. Disabling Builder Mode or its restock feature releases ownership back to Tweakeroo. Unsupported items and tool behavior retain Tweakeroo's own rules.
 

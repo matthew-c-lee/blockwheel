@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9 — Default bucket restock
+
+- Restock buckets in either hand with Builder Mode and Hand restock enabled, without requiring Shulker Supply. Pouring replaces the spent bucket with a matching filled one; filling the last bucket replaces it with more empties. Support water, lava, powder snow, milk and mob buckets, including milking and fish capture.
+- Preserve the bucket vanilla returns in main storage, atomically with the refill. Reuse a freed donor slot when possible; keep vanilla's result if it cannot fit. Retain exact component matching, source gates, named-shulker reserves, thresholds and stack limits.
+- Treat empty and milk buckets as building supplies for the non-block shulker preference, and coordinate optional Tweakeroo bucket restocking even when Shulker Supply is off.
+
 ## 1.0.8 — Easy Place bundle supply
 
 - Let Easy Place retrieve exact requested blocks from carried bundles through the server's atomic hand-supply request. Use loose exact copies first, then bundled copies, then the existing compatible material and enabled shulker supplies.

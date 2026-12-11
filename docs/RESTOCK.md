@@ -19,6 +19,14 @@ Refills use the existing ordered source planner, family ratios, named-slot reser
 
 Matching loose items in main inventory merge into the hand first. The same refill then uses complete conversion batches from the remaining permitted material, up to the additional-quantity and stack limits. For example, one loose dark oak slab plus three supplied logs adds 25 slabs with **Add up to 32**. It consumes the loose slab and leaves the next log whole. Both parts commit together; the refill continues even when the loose item alone would take the hand above the trigger threshold. With no matching loose items, the existing physical-change behavior remains available.
 
+## Buckets
+
+Buckets are included by default when Builder Mode and Hand restock are enabled; ordinary main-inventory supply does not require Shulker Supply or Tweakeroo. After pouring water/lava or placing powder snow or a mob, the hand receives a component-identical filled bucket if one is available. Filling the last empty bucket supplies more empties and stores the collected bucket. Milking, fish capture and completed milk drinking follow the same policy in either hand.
+
+The returned bucket is stored in main inventory in the same transaction as the refill. A donor slot freed by the withdrawal can hold it, including when inventory began full. If no safe storage exists, the original vanilla result stays in hand and no supply is spent or dropped. Other loose hotbar/offhand stacks remain excluded as donors. A bucket that changes type counts as zero of its original item remaining, so even Restock below 1 handles the replacement. Remaining stacks of empty buckets retain the normal exclusive threshold, additional quantity and native 16-item cap.
+
+With Shulker Supply enabled, empty and filled buckets retain access when Non-blocks from shulkers is off. Source gates and named-slot reserves still apply; a single filled bucket in a named shulker slot is protected like any other last template item.
+
 ## Litematica Easy Place
 
 With optional Litematica, Hand restock also supplies a missing Easy Place block before placement. A single click waits for the supplied item and resumes placement once while the original target remains valid. Initial acquisition uses **Add up to** and Litematica's pick-slot rules; subsequent placement uses the normal threshold. Both use the same material planner and supply gates. See [Easy Place](LITEMATICA.md).
@@ -31,7 +39,7 @@ The radial also reuses material acquisition when its ordinary conversion cannot 
 
 The **Supply** page contains **Non-blocks from shulkers**, alongside the other source choices. With it off, pearls, rockets and ordinary food cannot be withdrawn automatically from carried or ender shulkers. Eligible copies in ordinary main inventory can still refill the hand. Placeable items retain shulker supplies, including blocks without transformation families, item frames and glow frames, paintings, armor stands, boats/rafts, minecarts, end crystals, spawn eggs, fire charges and filled buckets. These items use building supply even when they have another use. Ordinary signs, beds, rails and redstone were already included as block items.
 
-Placement still follows vanilla consumption rules: a returned container such as an empty bucket is kept, and an interaction that does not reduce the held quantity does not trigger restocking. Modded subclasses of the supported placement types are recognized automatically; data packs can add other world-placement items to the `blockwheel:placeable_items` item tag.
+Placement still follows vanilla consumption rules: returned items are preserved, and interactions that neither consume items nor perform a recognized bucket replacement do not trigger restocking. Modded subclasses of the supported placement types are recognized automatically; data packs can add other world-placement items to the `blockwheel:placeable_items` item tag.
 
 Honeycomb also retains shulker supply with **Non-blocks from shulkers** off. Successfully waxing copper or a sign can refill either hand using the same threshold, amount and named-slot reserves. The `blockwheel:building_supplies` item tag contains honeycomb and lets data packs add other building utilities.
 

@@ -23,7 +23,7 @@ public final class PlaceableItems {
     private PlaceableItems() {}
 
     public static boolean isBuildingSupply(ItemStack stack) {
-        return isPlaceable(stack) || (!stack.isEmpty() && stack.is(BUILDING_SUPPLIES));
+        return isPlaceable(stack) || BucketRestock.isBucket(stack) || (!stack.isEmpty() && stack.is(BUILDING_SUPPLIES));
     }
 
     public static boolean isPlaceable(ItemStack stack) {

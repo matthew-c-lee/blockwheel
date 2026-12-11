@@ -10,6 +10,7 @@ import dev.blockwheel.core.FamilyViews;
 import dev.blockwheel.data.RegistryPickDefaults;
 import dev.blockwheel.data.WoodFamilyData;
 import dev.blockwheel.data.PlaceableItems;
+import dev.blockwheel.data.BucketRestock;
 import dev.blockwheel.network.BuilderPayloads;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -209,18 +211,25 @@ public final class BuilderController {
         if (!active(player, Feature.RESTOCK) || !usable(player) || player.containerMenu != player.inventoryMenu
                 || !player.containerMenu.getCarried().isEmpty() || !BuilderInventory.isRestockSlot(player.getInventory(), slot)
                 || previous.isEmpty() || player.hasInfiniteMaterials()
-                || materials(player).resolve(previous) == null && !settings(player).shulkerSupply()) return;
+                || materials(player).resolve(previous) == null && !settings(player).shulkerSupply() && !BucketRestock.isBucket(previous)) return;
         var current = player.getInventory().getItem(slot);
-        if (!current.isEmpty() && !ItemStack.isSameItemSameComponents(previous, current)) return;
+        boolean bucketReplacement = BucketRestock.isReplacement(previous, current);
+        if (!current.isEmpty() && !ItemStack.isSameItemSameComponents(previous, current) && !bucketReplacement) return;
         var restock = settings(player).restock();
-        if (current.getCount() >= previous.getCount() || current.getCount() >= restock.below()) return;
+        int remaining = bucketReplacement ? 0 : current.getCount();
+        if (remaining >= previous.getCount() || remaining >= restock.below()) return;
         busy.add(player.getUUID());
         try {
             var sources = supplyPolicy(player, false, false);
             if (!restock.nonBlockShulkers() && !PlaceableItems.isBuildingSupply(previous)) sources = MaterialSupply.Policy.mainOnly();
             var plan = planner(player).restock(player.getInventory(), sources.ender() ? player.getEnderChestInventory() : null,
                     sources, slot, previous, restock.amount());
-            if (plan != null && plan.transaction().commit()) sync(player);
+            if (plan != null && plan.transaction().commit()) {
+                sync(player);
+                // A replaced/refilled bucket can equal the pre-use slot snapshot; menu deltas then omit the hand.
+                if (BucketRestock.isBucket(previous))
+                    player.connection.send(new ClientboundSetPlayerInventoryPacket(slot, player.getInventory().getItem(slot).copy()));
+            }
         } finally { busy.remove(player.getUUID()); }
     }
 

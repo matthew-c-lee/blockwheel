@@ -38,10 +38,10 @@ public final class PlaceableSupplyGameTests {
         }
         test.succeed();
     }
-    @GameTest public void consumablesAndEmptyBucketsRemainBehindTheNonBlockSwitch(GameTestHelper test) {
+    @GameTest public void ordinaryConsumablesRemainBehindTheNonBlockSwitch(GameTestHelper test) {
         var p = player(test);
         for (var item : new net.minecraft.world.item.Item[]{Items.BREAD, Items.SNOWBALL, Items.ENDER_PEARL, Items.FIREWORK_ROCKET,
-                Items.WIND_CHARGE, Items.POTION, Items.STICK, Items.BONE_MEAL, Items.BUCKET}) {
+                Items.WIND_CHARGE, Items.POTION, Items.STICK, Items.BONE_MEAL}) {
             p.getInventory().clearContent(); var original = ShulkerSupplyGameTests.box(false,
                     new ItemStack(item, Math.min(8, new ItemStack(item).getMaxStackSize())));
             p.getInventory().setItem(9, original.copy()); Blockwheel.BUILDERS.afterUse(p, 0, new ItemStack(item));
