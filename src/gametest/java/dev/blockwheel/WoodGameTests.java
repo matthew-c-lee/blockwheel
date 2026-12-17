@@ -3,7 +3,7 @@ package dev.blockwheel;
 import dev.blockwheel.core.BuilderSettings;
 import dev.blockwheel.core.BuilderSettings.Feature;
 import dev.blockwheel.core.WoodFamilies;
-import dev.blockwheel.mixin.AxeItemAccessor;
+import dev.blockwheel.compat.MinecraftCompatibility;
 import dev.blockwheel.network.Payloads;
 import dev.blockwheel.server.BlockMaterials;
 import dev.blockwheel.server.InventoryConversion;
@@ -592,7 +592,8 @@ public final class WoodGameTests {
     }
     @GameTest public void strippedBlocksAndShelvesHaveNoFamilyUnderEitherPolicy(GameTestHelper test) {
         var p = player(test, true);
-        for (var block : AxeItemAccessor.blockwheel$strippables().values()) {
+        test.assertTrue(!MinecraftCompatibility.strippedBlocks().isEmpty(), "Native stripping exclusions were not discovered");
+        for (var block : MinecraftCompatibility.strippedBlocks()) {
             String id = BuiltInRegistries.BLOCK.getKey(block).toString();
             test.assertTrue(Blockwheel.CONVERSIONS.catalog().family(id).isEmpty() && Blockwheel.CONVERSIONS.experimentalCatalog().family(id).isEmpty(), "Stripped block acquired a transformation family");
             set(p, 0, block.asItem(), 4); test.assertTrue(Blockwheel.CONVERSIONS.prepare(p, 0) == null, "Stripped block opened a radial");

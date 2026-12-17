@@ -1,21 +1,22 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.InventoryIconButton;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
-import org.lwjgl.glfw.GLFW;
 
 /** Native mouse input for compact controls; no production-only test hooks. */
 public final class UiTestInput {
     private UiTestInput() {}
-    public static void settings(ClientGameTestContext context) { click(context, InventoryIconButton.Kind.BUILDER, GLFW.GLFW_MOUSE_BUTTON_RIGHT); }
+    public static void settings(ClientGameTestContext context) { click(context, InventoryIconButton.Kind.BUILDER, InputConstants.MOUSE_BUTTON_RIGHT); }
     public static void click(ClientGameTestContext context, InventoryIconButton.Kind kind, int button) {
         point(context, kind); context.getInput().pressMouse(button);
     }
     public static void hold(ClientGameTestContext context, InventoryIconButton.Kind kind) {
-        point(context, kind); context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        point(context, kind); context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
     }
     private static void point(ClientGameTestContext context, InventoryIconButton.Kind kind) {
         var point = context.computeOnClient(client -> {

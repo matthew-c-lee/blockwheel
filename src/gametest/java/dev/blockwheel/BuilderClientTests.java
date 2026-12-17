@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.BuilderSettingsScreen;
 import dev.blockwheel.client.BlockwheelClient;
@@ -34,7 +36,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +61,7 @@ public final class BuilderClientTests implements FabricClientGameTest {
                     set(player, 0, Items.COBBLESTONE_STAIRS, 1);
                     set(player, 9, Items.COBBLESTONE_WALL, 33); set(player, 10, Items.COBBLESTONE_SLAB, 33);
                 });
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 context.clickScreenButton("Builder Mode: OFF");
                 context.waitFor(client -> BuilderClient.settings().enabled());
                 context.waitFor(client -> client.player.getInventory().countItem(Items.COBBLESTONE) == 49
@@ -72,7 +73,7 @@ public final class BuilderClientTests implements FabricClientGameTest {
                 context.waitFor(client -> !BuilderClient.settings().feature(Feature.NORMALIZE));
                 if (!BuilderClient.settings().active(Feature.RESTOCK)) throw new AssertionError("Independent feature toggle disabled restocking");
                 context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class);
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
 
                 exercisePackets(context, server, connection);
                 exerciseTooltip(context, server, connection);
@@ -80,12 +81,12 @@ public final class BuilderClientTests implements FabricClientGameTest {
                 configure(context, BuilderSettings.defaults().withEnabled(true));
                 server.runOnServer(value -> connection.getServerPlayer().setGameMode(GameType.CREATIVE));
                 context.waitFor(client -> client.player.getAbilities().instabuild);
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(CreativeModeInventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(CreativeModeInventoryScreen.class);
                 UiTestInput.creativeInventory(context);
                 context.takeScreenshot("blockwheel-builder-creative");
                 context.clickScreenButton("Builder Mode: ON");
                 context.waitFor(client -> !BuilderClient.settings().enabled());
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
                 server.runOnServer(value -> connection.getServerPlayer().setGameMode(GameType.SURVIVAL));
                 context.waitFor(client -> !client.player.getAbilities().instabuild);
                 configure(context, saved);
@@ -159,12 +160,12 @@ public final class BuilderClientTests implements FabricClientGameTest {
         assertSynced(context, server, connection);
 
         seed(context, server, connection, player -> set(player, 0, Items.COBBLESTONE_STAIRS, 64));
-        context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+        context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
         context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId, 36, 0, ContainerInput.QUICK_MOVE, client.player));
         context.waitFor(client -> client.player.getInventory().countItem(Items.COBBLESTONE) == 64
                 && client.player.getInventory().countItem(Items.COBBLESTONE_STAIRS) == 0);
         assertSynced(context, server, connection);
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
 
         seed(context, server, connection, player -> {
             set(player, 0, Items.COBBLESTONE_STAIRS, 1); set(player, 1, Items.COBBLESTONE_STAIRS, 17);
@@ -186,7 +187,7 @@ public final class BuilderClientTests implements FabricClientGameTest {
         assertSynced(context, server, connection);
 
         seed(context, server, connection, player -> { set(player, 0, Items.COBBLESTONE_STAIRS, 1); set(player, 9, Items.COBBLESTONE, 64); });
-        context.getInput().pressKey(GLFW.GLFW_KEY_Q);
+        context.getInput().pressKey(InputConstants.KEY_Q);
         context.waitFor(client -> client.player.getMainHandItem().isEmpty()); context.waitTicks(5);
         if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().getItem(0).isEmpty()
                 && connection.getServerPlayer().getInventory().getItem(9).getCount() == 64)) throw new AssertionError("Dropping the held item triggered restocking");
@@ -364,7 +365,7 @@ public final class BuilderClientTests implements FabricClientGameTest {
                         .invoke(null, client.player, InteractionHand.MAIN_HAND, true);
                 else type.getMethod("restockNewStackToHand", net.minecraft.world.entity.player.Player.class, InteractionHand.class, ItemStack.class, boolean.class)
                         .invoke(null, client.player, InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE_STAIRS), true);
-            } catch (ReflectiveOperationException error) { throw new AssertionError("Actual Tweakeroo 0.29.5 restock entrypoint failed", error); }
+            } catch (ReflectiveOperationException error) { throw new AssertionError("Actual Tweakeroo restock entrypoint failed", error); }
         });
     }
     private void restoreTweakeroo(ClientGameTestContext context) {

@@ -19,7 +19,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.entity.player.Inventory;
-import org.lwjgl.glfw.GLFW;
 
 /** Backend-independent GUI extraction: works through Minecraft's OpenGL/Vulkan pipelines. */
 public final class RadialScreen extends Screen {
@@ -56,10 +55,9 @@ public final class RadialScreen extends Screen {
         if (mainSnapshot == null && minecraft.player != null) mainSnapshot = minecraft.player.getMainHandItem().copy();
         if (!managingMouse) {
             var window = minecraft.getWindow();
-            previousCursorMode = GLFW.glfwGetInputMode(window.handle(), GLFW.GLFW_CURSOR);
+            previousCursorMode = ClientInput.cursorState(window);
             // Show the native pointer while keeping Minecraft's mouse-look disabled.
-            InputConstants.grabOrReleaseMouse(window, GLFW.GLFW_CURSOR_NORMAL,
-                    window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
+            ClientInput.showCursor(window);
             managingMouse = true;
         }
         selected = -1;
@@ -72,8 +70,7 @@ public final class RadialScreen extends Screen {
             // closing the wheel cannot apply that movement to the camera.
             minecraft.mouseHandler.handleAccumulatedMovement();
             var window = minecraft.getWindow();
-            InputConstants.grabOrReleaseMouse(window, previousCursorMode,
-                    window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
+            ClientInput.restoreCursor(window, previousCursorMode);
             managingMouse = false;
         }
         super.removed();
@@ -193,9 +190,9 @@ public final class RadialScreen extends Screen {
     @Override public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         if (BlockwheelClient.OPEN.matches(event)) return true; // Holding/repeating the open key keeps the wheel open.
-        if (key == GLFW.GLFW_KEY_ESCAPE) { onClose(); return true; }
-        if (key == GLFW.GLFW_KEY_PAGE_DOWN || key == GLFW.GLFW_KEY_PAGE_UP) {
-            changePage(key == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1); return true;
+        if (key == InputConstants.KEY_ESCAPE) { onClose(); return true; }
+        if (key == InputConstants.KEY_PAGEDOWN || key == InputConstants.KEY_PAGEUP) {
+            changePage(key == InputConstants.KEY_PAGEDOWN ? 1 : -1); return true;
         }
         return super.keyPressed(event);
     }

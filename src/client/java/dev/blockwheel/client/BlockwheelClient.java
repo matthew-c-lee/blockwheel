@@ -13,7 +13,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 public final class BlockwheelClient implements ClientModInitializer {
     public static KeyMapping OPEN;
@@ -114,11 +113,11 @@ public final class BlockwheelClient implements ClientModInitializer {
 
     public static boolean isOpenHeld(Minecraft client) {
         var key = KeyMappingHelper.getBoundKeyOf(OPEN);
-        if (key.getType() == InputConstants.Type.KEYSYM) {
-            return key.getValue() != InputConstants.UNKNOWN.getValue() && InputConstants.isKeyDown(client.getWindow(), key.getValue());
+        if (key.getType() == ClientInput.keyboardType()) {
+            return key.getValue() != InputConstants.UNKNOWN.getValue() && ClientInput.keyDown(client.getWindow(), key.getValue());
         }
         if (key.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(client.getWindow().handle(), key.getValue()) == GLFW.GLFW_PRESS;
+            return ClientInput.mouseDown(client.getWindow(), key.getValue());
         }
         // Scancode mappings receive a matching release event in the screen.
         return client.gui.screen() instanceof RadialScreen screen ? screen.isHoldingOpenKey() : OPEN.isDown();

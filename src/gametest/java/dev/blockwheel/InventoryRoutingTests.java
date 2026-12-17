@@ -18,6 +18,24 @@ public class InventoryRoutingTests {
     private Inventory inventory() { return new Inventory(null, new EntityEquipment()); }
     private void fill(Inventory inventory) { for (int i = 0; i < 36; i++) inventory.setItem(i, new ItemStack(Items.DIRT, 64)); }
 
+    @GameTest public void manualPhysicalLeftoverRetainsNativeDropTracking(GameTestHelper test) {
+        var player = test.makeMockServerPlayerInLevel();
+        player.setPos(net.minecraft.world.phys.Vec3.atCenterOf(test.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1))));
+        var inventory = player.getInventory(); fill(inventory); inventory.setSelectedSlot(0);
+        inventory.setItem(0, new ItemStack(Items.STONE_SLAB, 63));
+        var statistic = net.minecraft.stats.Stats.ITEM_DROPPED.get(Items.STONE_SLAB);
+        int before = player.getStats().getValue(statistic);
+        var result = InventoryConversion.apply(player, 0, Items.STONE, ConversionPlan.calculate(63, 1, 2));
+        test.assertTrue(result.dropped() == 1 && player.getMainHandItem().is(Items.STONE)
+                && player.getMainHandItem().getCount() == 31, "Manual conversion lost its physical leftover");
+        var drops = test.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                player.getBoundingBox().inflate(2), entity -> entity.getItem().is(Items.STONE_SLAB));
+        test.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1 && drops.getFirst().hasPickUpDelay(),
+                "Manual conversion did not create the native delayed drop");
+        test.assertTrue(player.getStats().getValue(statistic) == before + 1, "Manual leftover bypassed native drop tracking");
+        drops.getFirst().discard(); test.succeed();
+    }
+
     @GameTest public void fillsHeldSlotAndThenAnotherSlotWithoutOversizedStacks(GameTestHelper test) {
         var inv = inventory(); inv.setItem(0, new ItemStack(Items.STONE, 64));
         var drops = new ArrayList<ItemStack>();

@@ -27,6 +27,6 @@ Shulker Supply extends the same server restocker rather than adding another clie
 
 This avoids speculative client inventory edits and duplicate slot-click sequences while retaining Tweakeroo for its other uses. The tradeoff is that Builder restocking follows server-confirmed placement and inventory updates, so ordinary network latency can be visible when the last held item is used.
 
-The compatibility test profile uses the real Tweakeroo **0.29.5** and MaLiLib **0.29.5** JARs. It enables Tweakeroo hand restock, invokes both actual entrypoints to check suppression while Builder Mode owns the hand, then disables Builder Mode and verifies Tweakeroo can refill normally. See [VERIFICATION.md](VERIFICATION.md) for executed results and scope. Neither third-party mod is bundled in the release or source archive.
+The compatibility test profile selects real Tweakeroo **0.29.5 / MaLiLib 0.29.5** for Minecraft 26.2 or **Tweakeroo 0.30.2 / MaLiLib 0.30.3** for 26.3. It enables Tweakeroo hand restock, invokes both actual entrypoints to check suppression while Builder Mode owns the hand, then disables Builder Mode and verifies Tweakeroo can refill normally. See [development validation](DEVELOPMENT.md#validation-in-this-workspace) for current results. Neither third-party mod is bundled in the release or source archive.
 
 To reproduce the optional dependency profile with Gradle, use `./gradlew runClientGameTest -PtestTweakeroo=true`. The default `./gradlew runClientGameTest` profile has no Tweakeroo dependency.

@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.BlockwheelClient;
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.RadialScreen;
@@ -22,7 +24,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 
@@ -102,7 +103,7 @@ public final class OffhandWheelClientTests implements FabricClientGameTest {
                     return new float[]{(float) Math.toDegrees(Math.atan2(-delta.x, delta.z)),
                             (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)))};
                 });
-                context.getInput().lookAt(angles[0], angles[1]); context.waitTicks(2); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                context.getInput().lookAt(angles[0], angles[1]); context.waitTicks(2); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
                 context.waitFor(client -> client.level.getBlockState(copper).is(Blocks.COPPER_BLOCK.waxed().unaffected())
                         && (offhand ? client.player.getOffhandItem() : client.player.getMainHandItem()).is(Items.HONEYCOMB)
                         && (offhand ? client.player.getOffhandItem() : client.player.getMainHandItem()).getCount() == 7);

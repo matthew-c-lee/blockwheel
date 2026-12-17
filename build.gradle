@@ -2,6 +2,17 @@ plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+// A single public version, with explicit dependency profiles and isolated outputs per game target.
+def minecraftTarget = providers.gradleProperty('minecraft_version').get()
+if (!(minecraftTarget in ['26.2', '26.3'])) {
+    throw new GradleException("Unsupported Minecraft target: ${minecraftTarget}. Choose 26.2 or 26.3.")
+}
+def minecraftProfile = new Properties()
+file("gradle/minecraft/${minecraftTarget}.properties").withInputStream { minecraftProfile.load(it) }
+minecraftProfile.each { key, value -> ext.set(key.toString(), value) }
+layout.buildDirectory = layout.projectDirectory.dir("build/mc${minecraftTarget}")
+sourceSets.main.java.srcDir("src/minecraft/${minecraftTarget}/java")
+
 version = project.mod_version
 group = project.maven_group
 base { archivesName = 'blockwheel' }
@@ -25,6 +36,8 @@ loom {
     }
 }
 
+sourceSets.client.java.srcDir("src/minecraft/${minecraftTarget}/client")
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -40,10 +53,13 @@ processResources {
     // Build and test against the supported baseline, and generate the dependency
     // declarations from it so the packaged requirements cannot drift.
     def metadata = [version: project.version,
+                    minecraft_version: minecraftTarget,
+                    version_mixins: minecraftTarget == '26.2' ? ', "AxeItemAccessor"' : '',
                     loader_version: project.loader_version,
                     fabric_api_version: project.fabric_api_version]
     inputs.properties metadata
     filesMatching('fabric.mod.json') { expand metadata }
+    filesMatching('blockwheel.mixins.json') { expand metadata }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -58,7 +74,10 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
-test { useJUnitPlatform() }
+test {
+    useJUnitPlatform()
+    systemProperty 'blockwheel.minecraft', minecraftTarget
+}
 
 fabricApi {
     configureTests {
@@ -72,11 +91,13 @@ fabricApi {
 
 // The visual regression fixtures exercise true GUI scale 4, which needs this viewport.
 loom.runs.configureEach { run ->
+    run.runDir("build/mc${minecraftTarget}/run/${run.name}")
     if (run.name == 'clientGameTest') run.programArgs('--width', '1600', '--height', '1000')
 }
 
 sourceSets.gametest.compileClasspath += sourceSets.client.output
 sourceSets.gametest.runtimeClasspath += sourceSets.client.output
+sourceSets.gametest.java.srcDir("src/minecraft/${minecraftTarget}/gametest")
 
 dependencies {
     // Provided at runtime by Fabric Loader; needed only to compile the test fixture.
@@ -98,15 +119,15 @@ if (providers.gradleProperty('testTweakeroo').map { it.toBoolean() }.getOrElse(f
 
 if (providers.gradleProperty('testTweakeroo').map { it.toBoolean() }.getOrElse(false)) {
     dependencies {
-        gametestRuntimeOnly 'maven.modrinth:t5wuYk45:tzGdG1Ri'
-        gametestRuntimeOnly 'maven.modrinth:GcWjdA9I:74gmDXEM'
+        gametestRuntimeOnly "maven.modrinth:t5wuYk45:${project.tweakeroo_version}"
+        gametestRuntimeOnly "maven.modrinth:GcWjdA9I:${project.malilib_version}"
     }
 }
 
 if (providers.gradleProperty('testLitematica').map { it.toBoolean() }.getOrElse(false)) {
     dependencies {
-        gametestRuntimeOnly 'maven.modrinth:bEpr0Arc:CuniXtbo'
-        gametestRuntimeOnly 'maven.modrinth:GcWjdA9I:74gmDXEM'
+        gametestRuntimeOnly "maven.modrinth:bEpr0Arc:${project.litematica_version}"
+        gametestRuntimeOnly "maven.modrinth:GcWjdA9I:${project.malilib_version}"
     }
 }
 
@@ -143,6 +164,6 @@ tasks.register('releaseArtifacts', Sync) {
             }
             "${digest.digest().encodeHex()}  ${archive.name}"
         }
-        new File(destinationDir, 'SHA256SUMS.txt').setText(checksums.join('\n') + '\n', 'UTF-8')
+        new File(destinationDir, "SHA256SUMS-mc${minecraftTarget}.txt").setText(checksums.join('\n') + '\n', 'UTF-8')
     }
 }

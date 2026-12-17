@@ -1,5 +1,8 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.blockwheel.client.ClientInput;
+
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.mixin.ContainerScreenAccessor;
 import dev.blockwheel.core.BuilderSettings;
@@ -20,7 +23,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 /** Native chest mouse input: direct destination, shift merge and hotbar preservation. */
 public final class StorageTransferClientTests implements FabricClientGameTest {
@@ -101,7 +103,7 @@ public final class StorageTransferClientTests implements FabricClientGameTest {
                         + connection.getServerPlayer().getMainHandItem() + ", base=" + connection.getServerPlayer().getInventory().countItem(Items.STONE_BRICKS)
                         + ", cursor=" + connection.getServerPlayer().containerMenu.getCarried()
                         + ", chest=" + connection.getServerPlayer().containerMenu.getSlot(0).getItem()));
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
         }
         Blockwheel.LOGGER.info("Chest transfer client tests passed: native cursor placement, shift-click merging and unchanged hotbar shapes");
     }
@@ -116,12 +118,12 @@ public final class StorageTransferClientTests implements FabricClientGameTest {
                     (screen.blockwheel$getTop() + destination.y + 8.0) * window.getScreenHeight() / window.getGuiScaledHeight()};
         });
         context.getInput().setCursorPos(point[0], point[1]);
-        if (!shift) { context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT); return; }
-        // Fabric's generic mouse helper sends zero modifiers; 26.2 reads Shift from this native event.
+        if (!shift) { context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); return; }
+        // Fabric's generic mouse helper sends zero modifiers; Minecraft reads Shift from this native event.
         context.runOnClient(client -> {
-            var mouse = (MouseHandlerAccessor) client.mouseHandler; var button = new MouseButtonInfo(GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_MOD_SHIFT);
-            mouse.invokeOnButton(client.getWindow().handle(), button, GLFW.GLFW_PRESS);
-            mouse.invokeOnButton(client.getWindow().handle(), button, GLFW.GLFW_RELEASE);
+            var mouse = (MouseHandlerAccessor) client.mouseHandler; var button = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT);
+            mouse.invokeOnButton(client.getWindow().handle(), button, ClientInput.PRESS);
+            mouse.invokeOnButton(client.getWindow().handle(), button, ClientInput.RELEASE);
         });
         context.waitTicks(1);
     }

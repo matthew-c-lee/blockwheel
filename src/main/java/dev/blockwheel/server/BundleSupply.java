@@ -1,5 +1,6 @@
 package dev.blockwheel.server;
 
+import dev.blockwheel.compat.MinecraftCompatibility;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BundleItem;
@@ -27,7 +28,7 @@ public final class BundleSupply {
         for (int slot = 0; slot < 36; slot++) {
             var stack = inventory.getItem(slot);
             if (stack.getItem() instanceof BundleItem && stack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY)
-                    .itemCopyStream().anyMatch(item -> ItemStack.isSameItemSameComponents(item, target))) return true;
+                    .items().stream().anyMatch(item -> ItemStack.isSameItemSameComponents(item.create(), target))) return true;
         }
         return false;
     }
@@ -52,7 +53,7 @@ public final class BundleSupply {
             if (taken == 0) continue;
             var updated = new BundleContents(items);
             if (selected >= 0) {
-                var mutable = new BundleContents.Mutable(updated); mutable.toggleSelectedItem(selected); updated = mutable.toImmutable();
+                var mutable = MinecraftCompatibility.mutableBundle(updated); mutable.toggleSelectedItem(selected); updated = mutable.toImmutable();
             }
             var replacement = outer.copy(); replacement.set(DataComponents.BUNDLE_CONTENTS, updated);
             transaction.set(slot, replacement); remaining -= taken;

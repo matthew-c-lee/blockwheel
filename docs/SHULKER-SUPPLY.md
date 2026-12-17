@@ -4,7 +4,7 @@ Shulker Supply extends Builder Mode's existing restocker and pick block. It with
 
 ## Enable it
 
-1. Install Blockwheel 1.0.9 on both client and server. The dependency minimums remain Fabric Loader 0.19.5, Fabric API 0.160.0+26.2 and Java 25.
+1. Install Blockwheel 1.0.10 for your Minecraft version on both client and server, with Fabric Loader 0.19.5+ and Java 25. Fabric API must match Minecraft: 0.160.0+26.2 or newer for 26.2, or 0.169.4+26.3 or newer for 26.3.
 2. Open your inventory and left-click the Builder icon to enable **Builder Mode**.
 3. Right-click the Builder switch, select **Supply**, and enable **Shulker Supply**.
 4. Choose whether to enable remote ender chest access, **Pick from stored supplies**, **Show stored material totals** and **Non-blocks from shulkers**.

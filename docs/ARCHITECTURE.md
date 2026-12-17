@@ -1,5 +1,11 @@
 # Blockwheel architecture
 
+## Minecraft targets
+
+The shared mod version and default Minecraft target live in `gradle.properties`. `gradle/minecraft/26.2.properties` and `26.3.properties` pin dependency profiles; `-Pminecraft_version=26.3` selects the latter. Outputs and runtimes live under `build/mc<version>/`. Only the selected `src/minecraft/<version>/java`, `client` and `gametest` adapters enter their respective source sets. `MinecraftCompatibility` handles native container, bundle, manual-drop and stripping API differences; `ClientInput` handles GLFW versus SDL, and `RadialRenderState` supplies the native pipeline type without duplicating geometry. Server authority, planners and source policies stay shared. Generated Fabric metadata accepts only the selected Minecraft drop, with one common public mod version.
+
+26.2 reads the native axe stripping map. On 26.3, catalog reload reads axe-strip outputs from the reloadable block-transformer registry, following native simple, property-copy and rule-based providers. Conventional stripped names remain excluded on both sides. Only the 26.2 JAR includes the old axe accessor mixin.
+
 ## Discovery and authoritative views
 
 `FamilyData` builds the immutable ordinary `FamilyCatalog` from server registries, shape definitions, recipes and explicit overrides. `FamilySafety` excludes native/conventionally named stripped variants, anvils and shelves, and rejects mixed copper oxidation/waxing families. `BlockMaterials` reapplies this safety projection so programmatically constructed catalogs cannot bypass it. Customized stacks never gain material equivalence. Optional shape `base_tags` scope inference to valid base categories without hardcoded wood species. The ordinary sign definition uses `standing_signs` and requires a `planks` base; its shaped recipe identifies the species and its four-unit value matches two planks. Hanging signs are not members.

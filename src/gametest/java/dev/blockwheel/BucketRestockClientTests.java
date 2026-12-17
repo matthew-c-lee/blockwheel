@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.compat.TweakerooCompatibility;
 import dev.blockwheel.core.BuilderSettings;
@@ -24,7 +26,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -90,7 +91,7 @@ public final class BucketRestockClientTests implements FabricClientGameTest {
                         if (!TweakerooCompatibility.ownsRestock(client.player, hand, client.player.getItemInHand(hand)))
                             throw new AssertionError("Default bucket restock was not owned with Shulker Supply off");
                     });
-                    aim(context, Vec3.atCenterOf(floor).add(0, .5, 0)); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                    aim(context, Vec3.atCenterOf(floor).add(0, .5, 0)); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
                     try {
                         context.waitFor(client -> {
                             var held = client.player.getItemInHand(hand);
@@ -132,7 +133,7 @@ public final class BucketRestockClientTests implements FabricClientGameTest {
                             && connection.getServerPlayer().getInventory().getItem(9).getCount() == 7
                             && (hand == InteractionHand.MAIN_HAND || ItemStack.matches(tool(), connection.getServerPlayer().getMainHandItem()))))
                         throw new AssertionError("Cow fixture changed before clicking " + hand);
-                    context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                    context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
                     try {
                         context.waitFor(client -> client.player.getItemInHand(hand).is(Items.BUCKET) && client.player.getItemInHand(hand).getCount() == 7
                                 && client.player.getInventory().getItem(9).is(Items.MILK_BUCKET));
@@ -154,11 +155,11 @@ public final class BucketRestockClientTests implements FabricClientGameTest {
                         p.addEffect(new MobEffectInstance(MobEffects.POISON, 200)); BuilderController.sync(p);
                     });
                     connection.waitForClientboundPackets(); context.waitFor(client -> client.player.hasEffect(MobEffects.POISON));
-                    context.getInput().lookAt(0, -75); context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                    context.getInput().lookAt(0, -75); context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
                     try {
                         context.waitFor(client -> !client.player.hasEffect(MobEffects.POISON) && client.player.getItemInHand(hand).is(Items.MILK_BUCKET)
                                 && client.player.getInventory().getItem(9).is(Items.BUCKET));
-                    } finally { context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); }
+                    } finally { context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT); }
                     context.waitFor(client -> !client.player.isUsingItem()); context.waitTicks(5);
                     if (!server.computeOnServer(value -> !connection.getServerPlayer().hasEffect(MobEffects.POISON)
                             && connection.getServerPlayer().getItemInHand(hand).is(Items.MILK_BUCKET)
@@ -186,7 +187,7 @@ public final class BucketRestockClientTests implements FabricClientGameTest {
                 }
             }
         } finally {
-            context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
             context.runOnClient(client -> saved.forEach((option, value) -> {
                 try { option.getClass().getMethod("setBooleanValue", boolean.class).invoke(option, value); }
                 catch (ReflectiveOperationException error) { throw new AssertionError(error); }

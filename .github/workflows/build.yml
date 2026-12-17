@@ -24,8 +24,15 @@ concurrency:
 
 jobs:
   verify:
+    name: Verify Minecraft ${{ matrix.minecraft }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.2', '26.3']
+    env:
+      MINECRAFT_VERSION: ${{ matrix.minecraft }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,16 +50,18 @@ jobs:
         shell: bash
         run: |
           version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
-          minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties | tr -d '\r')
-          test -n "$version" && test -n "$minecraft"
-          echo "name=blockwheel-${version}+mc${minecraft}" >> "$GITHUB_OUTPUT"
+          test -n "$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" == v* ]]; then
+            test "$GITHUB_REF_NAME" = "v${version}"
+          fi
+          echo "name=blockwheel-${version}+mc${MINECRAFT_VERSION}" >> "$GITHUB_OUTPUT"
       - name: Build, unit tests and Fabric server GameTests
-        run: ./gradlew --no-daemon --console=plain build runGameTest releaseArtifacts
+        run: ./gradlew --no-daemon --console=plain "-Pminecraft_version=$MINECRAFT_VERSION" build runGameTest releaseArtifacts
       - name: Upload installable mod, sources and checksums
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.metadata.outputs.name }}
-          path: build/release/
+          path: build/mc${{ matrix.minecraft }}/release/
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
@@ -60,10 +69,10 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: blockwheel-verification-${{ github.run_attempt }}
+          name: blockwheel-verification-mc${{ matrix.minecraft }}-${{ github.run_attempt }}
           path: |
-            build/reports/
-            build/test-results/
+            build/mc${{ matrix.minecraft }}/reports/
+            build/mc${{ matrix.minecraft }}/test-results/
             build/**/logs/*.log*
             build/**/crash-reports/*.txt
             run*/logs/*.log*
@@ -72,11 +81,17 @@ jobs:
           retention-days: 14
 
   client-tests:
+    name: Client Minecraft ${{ matrix.minecraft }}
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.client_tests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.2', '26.3']
     env:
       LIBGL_ALWAYS_SOFTWARE: 'true'
+      MINECRAFT_VERSION: ${{ matrix.minecraft }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -108,18 +123,18 @@ jobs:
             litematica) profile=(-PtestLitematica=true) ;;
             *) exit 1 ;;
           esac
-          xvfb-run -a -s '-screen 0 1600x1000x24' ./gradlew --no-daemon --console=plain runClientGameTest "${profile[@]}"
+          xvfb-run -a -s '-screen 0 1600x1000x24' ./gradlew --no-daemon --console=plain "-Pminecraft_version=$MINECRAFT_VERSION" runClientGameTest "${profile[@]}"
       - name: Verify captured radial and resource-pack frames
         shell: bash
         run: |
           for scale in 2 3 4; do
             for prefix in blockwheel-hotbar-reference blockwheel-hotbar-restored; do
-              mapfile -t frames < <(find build/run/clientGameTest/screenshots -type f -name "*${prefix}-scale-${scale}.png")
+              mapfile -t frames < <(find "build/mc${MINECRAFT_VERSION}/run/clientGameTest/screenshots" -type f -name "*${prefix}-scale-${scale}.png")
               test "${#frames[@]}" -eq 1
               build/frame-tools/bin/python src/gametest/python/verify_radial_frames.py "${frames[0]}" --scale "$scale"
             done
             for resolution in 1 2; do
-              mapfile -t frames < <(find build/run/clientGameTest/screenshots -type f -name "*blockwheel-hotbar-pack-${resolution}-scale-${scale}.png")
+              mapfile -t frames < <(find "build/mc${MINECRAFT_VERSION}/run/clientGameTest/screenshots" -type f -name "*blockwheel-hotbar-pack-${resolution}-scale-${scale}.png")
               test "${#frames[@]}" -eq 1
               build/frame-tools/bin/python src/gametest/python/verify_resource_pack_frames.py "${frames[0]}" --scale "$scale" --source-scale "$resolution"
             done
@@ -128,10 +143,10 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: blockwheel-client-${{ inputs.client_profile }}-${{ github.run_attempt }}
+          name: blockwheel-client-mc${{ matrix.minecraft }}-${{ inputs.client_profile }}-${{ github.run_attempt }}
           path: |
-            build/reports/
-            build/test-results/
+            build/mc${{ matrix.minecraft }}/reports/
+            build/mc${{ matrix.minecraft }}/test-results/
             build/**/screenshots/*.png
             build/**/logs/*.log*
             build/**/crash-reports/*.txt
@@ -140,3 +155,49 @@ jobs:
             run*/crash-reports/*.txt
           if-no-files-found: warn
           retention-days: 14
+
+  release:
+    name: Publish both Minecraft builds
+    needs: verify
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate release tag
+        id: metadata
+        shell: bash
+        run: |
+          version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
+          test -n "$version" && test "$GITHUB_REF_NAME" = "v${version}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Download both verified bundles
+        uses: actions/download-artifact@v8
+        with:
+          pattern: blockwheel-${{ steps.metadata.outputs.version }}+mc*
+          merge-multiple: true
+          path: build/publish/
+      - name: Check complete release assets and checksums
+        env:
+          MOD_VERSION: ${{ steps.metadata.outputs.version }}
+        shell: bash
+        working-directory: build/publish
+        run: |
+          for minecraft in 26.2 26.3; do
+            test -f "blockwheel-${MOD_VERSION}+mc${minecraft}.jar"
+            test -f "blockwheel-${MOD_VERSION}+mc${minecraft}-sources.jar"
+            sha256sum --strict --check "SHA256SUMS-mc${minecraft}.txt"
+          done
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 6
+      - name: Publish one release with both targets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/publish/* \
+            --verify-tag --title "Blockwheel $GITHUB_REF_NAME" --generate-notes

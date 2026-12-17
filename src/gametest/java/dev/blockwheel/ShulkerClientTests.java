@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.BuilderSettingsScreen;
 import dev.blockwheel.client.mixin.ContainerScreenAccessor;
@@ -32,7 +34,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,14 +56,14 @@ public final class ShulkerClientTests implements FabricClientGameTest {
             try (var world = context.worldBuilder().create()) {
                 var server = world.getServer(); var connection = world.getConnection(); ready(context, connection);
                 if (BuilderClient.settings().shulkerSupply()) throw new AssertionError("New player was opted into shulker supply");
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 context.clickScreenButton("Builder Mode: OFF"); context.waitFor(client -> BuilderClient.settings().enabled());
                 UiTestInput.settings(context); context.waitForScreen(BuilderSettingsScreen.class);
                 context.clickScreenButton(Component.translatable("ui.blockwheel.shulker_tab").getString()); context.clickScreenButton("Shulker Supply: OFF");
                 context.waitFor(client -> BuilderClient.settings().shulkerSupply());
                 context.takeScreenshot("blockwheel-shulker-settings");
                 context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class);
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
                 configure(context, settings()); exercise(context, server, connection);
                 persisted = server.computeOnServer(value -> connection.getServerPlayer().getEnderChestInventory().getItem(0).copy());
                 saved = world.getWorldSave();
@@ -221,7 +222,7 @@ public final class ShulkerClientTests implements FabricClientGameTest {
         seed(context, server, connection, player -> {
             player.getInventory().setItem(0, stack(Items.NETHERRACK, 1)); player.getEnderChestInventory().setItem(0, box(false, Items.NETHERRACK, 64));
         });
-        context.getInput().pressKey(GLFW.GLFW_KEY_Q); context.waitFor(client -> client.player.getMainHandItem().isEmpty()); context.waitTicks(3);
+        context.getInput().pressKey(InputConstants.KEY_Q); context.waitFor(client -> client.player.getMainHandItem().isEmpty()); context.waitTicks(3);
         if (!server.computeOnServer(value -> connection.getServerPlayer().getMainHandItem().isEmpty()
                 && inside(connection.getServerPlayer().getEnderChestInventory().getItem(0)) == 64)) throw new AssertionError("Intentional drop triggered an exact refill");
         synced(context, server, connection);
@@ -242,10 +243,10 @@ public final class ShulkerClientTests implements FabricClientGameTest {
         });
         context.waitFor(client -> client.player.canEat(false));
         context.getInput().lookAt(0, -75);
-        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         try {
             context.waitFor(client -> client.player.getMainHandItem().is(Items.BREAD) && client.player.getMainHandItem().getCount() == 64);
-        } finally { context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); }
+        } finally { context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT); }
         if (!server.computeOnServer(value -> inside(connection.getServerPlayer().getEnderChestInventory().getItem(0)) == 1)) {
             throw new AssertionError("Completed food consumption did not restock or spent the named reserve");
         }
@@ -286,27 +287,27 @@ public final class ShulkerClientTests implements FabricClientGameTest {
             var player = connection.getServerPlayer(); player.getInventory().setItem(10, stack(Items.COBBLESTONE, 10)); BuilderController.sync(player);
         });
         context.waitFor(client -> tooltip(client).contains("Available material: 94 blocks"));
-        context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+        context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
         double[] point = context.computeOnClient(client -> {
             var position = (ContainerScreenAccessor) client.gui.screen(); var window = client.getWindow();
             return new double[]{(position.blockwheel$getLeft() + 16) * window.getScreenWidth() / window.getGuiScaledWidth(),
                     (position.blockwheel$getTop() + 150) * window.getScreenHeight() / window.getGuiScaledHeight()};
         });
         context.getInput().setCursorPos(point[0], point[1]); context.waitTicks(2); context.takeScreenshot("blockwheel-shulker-tooltip");
-        context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
         boolean allowed = server.computeOnServer(value -> Blockwheel.BUILDERS.enderAllowed());
         try {
             server.runOnServer(value -> { Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(false)); Blockwheel.BUILDERS.join(connection.getServerPlayer()); });
             context.waitFor(client -> !BuilderClient.enderAllowed());
             context.waitFor(client -> tooltip(client).contains("Available material: 31 blocks") && tooltip(client).contains("Ender chest shulkers: 0 blocks"));
-            context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+            context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
             UiTestInput.settings(context); context.waitForScreen(BuilderSettingsScreen.class); context.clickScreenButton(Component.translatable("ui.blockwheel.shulker_tab").getString());
             boolean disabled = context.computeOnClient(client -> client.gui.screen().children().stream().filter(child -> child instanceof Button button
                     && button.getMessage().getString().equals("Ender chest access: Server disabled")).map(child -> (Button) child).anyMatch(button -> !button.active));
             if (!disabled) throw new AssertionError("Server remote denial was not visible in settings");
             context.takeScreenshot("blockwheel-shulker-policy");
             context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class);
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
         } finally {
             server.runOnServer(value -> { Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(allowed)); Blockwheel.BUILDERS.join(connection.getServerPlayer()); });
         }

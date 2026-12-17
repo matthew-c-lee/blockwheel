@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import dev.blockwheel.client.ClientInput;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.blockwheel.client.*;
 import dev.blockwheel.core.BuilderSettings.Feature;
@@ -28,7 +30,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import org.lwjgl.glfw.GLFW;
 import java.util.function.Consumer;
 
 /** Real hidden-control settings, native input/pick packets, wood conversions and persisted remote packing. */
@@ -42,8 +43,8 @@ public final class WoodClientTests implements FabricClientGameTest {
             context.runOnClient(client -> {
                 InterfacePreferencesClient.save(InterfacePreferences.DEFAULT); PickRulesClient.save(PickRules.DEFAULT);
                 if (oldSettingsKey.getValue() != InputConstants.UNKNOWN.getValue()) throw new AssertionError("Settings key was bound by default");
-                BlockwheelClient.OPEN_SETTINGS.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F9));
-                BlockwheelClient.FILL_NAMED_SHULKERS.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F10)); KeyMapping.resetMapping();
+                BlockwheelClient.OPEN_SETTINGS.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_F9));
+                BlockwheelClient.FILL_NAMED_SHULKERS.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_F10)); KeyMapping.resetMapping();
                 client.options.guiScale().set(3); client.resizeGui();
             });
             TestWorldSave saved; ItemStack remote, remainderRemote;
@@ -51,7 +52,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                 var server = world.getServer(); var connection = world.getConnection(); connection.waitForChunksRender(); context.waitFor(client -> BuilderClient.available());
                 if (context.computeOnClient(client -> BuilderClient.settings().feature(Feature.EXPERIMENTAL_WOOD))) throw new AssertionError("Wood system was enabled by default");
                 seed(context, server, connection, p -> set(p, 0, Items.OAK_STAIRS, 5));
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class); controls(context, 2);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); controls(context, 2);
                 UiTestInput.settings(context); context.waitForScreen(BuilderSettingsScreen.class);
                 context.clickScreenButton("Logs and wood (experimental): OFF");
                 context.waitFor(client -> BuilderClient.settings().feature(Feature.EXPERIMENTAL_WOOD) && BuilderClient.material(new ItemStack(Items.OAK_LOG)) != null);
@@ -68,7 +69,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                     return new double[]{(screen.blockwheel$getLeft() + screen.blockwheel$getImageWidth() - 15.0) * window.getScreenWidth() / window.getGuiScaledWidth(),
                             (screen.blockwheel$getTop() + 14.0) * window.getScreenHeight() / window.getGuiScaledHeight()};
                 });
-                context.getInput().setCursorPos(oldPosition[0], oldPosition[1]); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT); context.waitTicks(2);
+                context.getInput().setCursorPos(oldPosition[0], oldPosition[1]); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(2);
                 if (context.computeOnClient(client -> BuilderClient.settings().enabled() || !client.player.containerMenu.getCarried().isEmpty())) throw new AssertionError("Hidden Builder button left a clickable target");
                 capture(context, "blockwheel-radial-only-inventory"); close(context);
 
@@ -93,7 +94,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                 if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().getItem(9).getCount() == 44
                         && connection.getServerPlayer().getInventory().countItem(Items.OAK_LOG) == 60))
                     throw new AssertionError("Builder-off radial consolidated the 44 stored target logs");
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 capture(context, "blockwheel-radial-only-result"); close(context);
                 seed(context, server, connection, p -> { set(p, 0, Items.OAK_PLANKS, 64); set(p, 9, Items.OAK_LOG, 10); });
                 open(context); point(context, 24, -24); selected(context, "Wood");
@@ -147,7 +148,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                     ender.setItem(1, ender.getItem(0).copy()); ender.setItem(0, ItemStack.EMPTY);
                 });
                 seed(context, server, connection, p -> { set(p, 0, Items.OAK_STAIRS, 14); set(p, 10, Items.OAK_STAIRS, 14); });
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 context.runOnClient(client -> {
                     int id = client.player.containerMenu.containerId;
                     client.gameMode.handleContainerInput(id, 36, 0, ContainerInput.PICKUP, client.player);
@@ -156,7 +157,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                 context.waitFor(client -> client.player.getInventory().getItem(23).is(Items.OAK_LOG) && client.player.getInventory().getItem(23).getCount() == 7
                         && client.player.getInventory().getItem(10).isEmpty()); controls(context, 0); capture(context, "blockwheel-log-normalization"); close(context);
                 seed(context, server, connection, p -> set(p, 0, Items.OAK_FENCE, 1));
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 context.runOnClient(client -> {
                     int id = client.player.containerMenu.containerId;
                     client.gameMode.handleContainerInput(id, 36, 0, ContainerInput.PICKUP, client.player);
@@ -166,7 +167,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                         && client.player.getInventory().getItem(23).getCount() == 1 && client.player.containerMenu.getCarried().isEmpty());
                 capture(context, "blockwheel-plank-fallback"); close(context);
                 seed(context, server, connection, p -> { set(p, 9, Items.OAK_PLANKS, 1); set(p, 10, Items.OAK_STAIRS, 3); });
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId, 9, 0, ContainerInput.PICKUP, client.player));
                 context.waitFor(client -> client.player.containerMenu.getCarried().is(Items.OAK_PLANKS)
                         && client.player.getInventory().getItem(10).is(Items.OAK_PLANKS) && client.player.getInventory().getItem(10).getCount() == 3);
@@ -179,7 +180,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                     set(p, 0, Items.DIRT, 1); set(p, 9, Items.OAK_STAIRS, 25);
                     p.getEnderChestInventory().setItem(0, ShulkerSupplyGameTests.box(true, new ItemStack(Items.OAK_LOG, 12)));
                 });
-                context.getInput().pressKey(GLFW.GLFW_KEY_F10);
+                context.getInput().pressKey(InputConstants.KEY_F10);
                 context.waitFor(client -> client.player.getInventory().getItem(9).is(Items.OAK_STAIRS) && client.player.getInventory().getItem(9).getCount() == 1);
                 remote = server.computeOnServer(value -> connection.getServerPlayer().getEnderChestInventory().getItem(0).copy());
                 if (ShulkerSupplyGameTests.contents(remote).get(0).getCount() != 18) throw new AssertionError("Native fill key did not pack six logs");
@@ -207,10 +208,10 @@ public final class WoodClientTests implements FabricClientGameTest {
                     throw new AssertionError("Packed log contents/metadata were not persisted");
                 if (!reopened.getServer().computeOnServer(value -> ItemStack.matches(remainderRemote, reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(1))))
                     throw new AssertionError("Radial raw-material remainder was not persisted in the ender shulker");
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class); controls(context, 0); close(context);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); controls(context, 0); close(context);
                 settings(context); context.clickScreenButton("Interface"); context.clickScreenButton("Show Builder Mode Button: OFF"); context.clickScreenButton("Show Shulker Refill Controls: OFF");
                 context.clickScreenButton("Done"); context.waitFor(client -> client.gui.screen() == null);
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class); controls(context, 2); close(context);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); controls(context, 2); close(context);
             }
             Blockwheel.LOGGER.info("Wood client tests passed: native opt-in, radial-only controls, one-to-one log/wood release, one-stack output, mixed-family consolidation and persisted remote raw change, fence-to-plank fallback, immediate mixed main-inventory compaction, stripped rejection, named log packing, persistence and state pick packets");
         } finally {
@@ -237,8 +238,8 @@ public final class WoodClientTests implements FabricClientGameTest {
             if (count != expected) throw new AssertionError("Expected " + expected + " actual inventory controls, got " + count);
         });
     }
-    private void settings(ClientGameTestContext context) { context.getInput().pressKey(GLFW.GLFW_KEY_F9); context.waitForScreen(BuilderSettingsScreen.class); }
-    private void close(ClientGameTestContext context) { context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null); }
+    private void settings(ClientGameTestContext context) { context.getInput().pressKey(InputConstants.KEY_F9); context.waitForScreen(BuilderSettingsScreen.class); }
+    private void close(ClientGameTestContext context) { context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null); }
     private void open(ClientGameTestContext context) { context.getInput().holdKey(BlockwheelClient.OPEN); context.waitForScreen(RadialScreen.class); context.waitTicks(2); }
     private void release(ClientGameTestContext context) { context.getInput().releaseKey(BlockwheelClient.OPEN); context.waitFor(client -> client.gui.screen() == null); context.waitTicks(2); }
     private void held(ClientGameTestContext context, Item item, int count) { context.waitFor(client -> client.player.getMainHandItem().is(item) && client.player.getMainHandItem().getCount() == count); }

@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import dev.blockwheel.client.ClientInput;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.blockwheel.client.*;
 import dev.blockwheel.core.BuilderSettings;
@@ -27,7 +29,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import org.lwjgl.glfw.GLFW;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.function.Consumer;
@@ -43,8 +44,8 @@ public final class SmartPickClientTests implements FabricClientGameTest {
         try {
             context.runOnClient(client -> {
                 PickRulesClient.save(PickRules.DEFAULT); FeedbackProbe.reset();
-                BlockwheelClient.TOGGLE_BUILDER.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_B));
-                BlockwheelClient.FILL_NAMED_SHULKERS.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_N)); KeyMapping.resetMapping();
+                BlockwheelClient.TOGGLE_BUILDER.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_B));
+                BlockwheelClient.FILL_NAMED_SHULKERS.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_N)); KeyMapping.resetMapping();
                 client.options.guiScale().set(3); client.resizeGui();
             });
             try (var world = context.worldBuilder().create()) {
@@ -80,7 +81,7 @@ public final class SmartPickClientTests implements FabricClientGameTest {
                     throw new AssertionError("Default fallback pick lost a named reserve");
                 }
 
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 UiTestInput.settings(context); context.waitForScreen(BuilderSettingsScreen.class); context.clickScreenButton("Pick block");
                 capture(context, "blockwheel-smart-pick-settings"); context.clickScreenButton("Edit fallback rules..."); context.waitForScreen(PickRulesScreen.class);
                 capture(context, "blockwheel-pick-rules-defaults"); context.clickScreenButton("Add rule"); context.waitForScreen(PickRuleEditorScreen.class);
@@ -98,15 +99,15 @@ public final class SmartPickClientTests implements FabricClientGameTest {
                     if (!PickRulesClient.rules().effective(PickRulesClient.defaults()).get("minecraft:stone").equals(expected)) throw new AssertionError("GUI lost priority order");
                     if (!PickRulesClient.reload() || !PickRulesClient.rules().effective(PickRulesClient.defaults()).get("minecraft:stone").equals(expected)) throw new AssertionError("JSON did not preserve GUI priority");
                 });
-                context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class); context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+                context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class); context.getInput().pressKey(InputConstants.KEY_ESCAPE);
                 context.waitFor(client -> client.gui.screen() == null);
                 target = target(context, server, connection, Blocks.STONE);
                 seed(context, server, connection, player -> { set(player, 10, Items.OAK_LOG, 9); set(player, 5, Items.BIRCH_LOG, 11); });
                 pick(context, target); held(context, Items.BIRCH_LOG, 11);
 
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class); UiTestInput.settings(context);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); UiTestInput.settings(context);
                 context.waitForScreen(BuilderSettingsScreen.class); context.clickScreenButton("Pick block"); context.clickScreenButton("Smart pick fallbacks: ON");
-                context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class); context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+                context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class); context.getInput().pressKey(InputConstants.KEY_ESCAPE);
                 context.waitFor(client -> client.gui.screen() == null);
                 seed(context, server, connection, player -> set(player, 10, Items.OAK_LOG, 9)); pick(context, target); context.waitTicks(4);
                 if (!server.computeOnServer(value -> connection.getServerPlayer().getMainHandItem().is(Items.DIRT))) throw new AssertionError("Disabled custom fallback still picked a block");
@@ -130,7 +131,7 @@ public final class SmartPickClientTests implements FabricClientGameTest {
         }
     }
     private void toggle(ClientGameTestContext context, boolean enabled) {
-        context.runOnClient(client -> FeedbackProbe.reset()); context.getInput().pressKey(GLFW.GLFW_KEY_B);
+        context.runOnClient(client -> FeedbackProbe.reset()); context.getInput().pressKey(InputConstants.KEY_B);
         context.waitFor(client -> BuilderClient.settings().enabled() == enabled && FeedbackProbe.sounds().size() == 1);
         context.runOnClient(client -> {
             sound((enabled ? SoundEvents.ENCHANTMENT_TABLE_USE : SoundEvents.GRINDSTONE_USE).location().toString());
@@ -152,7 +153,7 @@ public final class SmartPickClientTests implements FabricClientGameTest {
             return new double[]{(button.getX() + button.getWidth() / 2.0) * window.getScreenWidth() / window.getGuiScaledWidth(),
                     (button.getY() + button.getHeight() / 2.0) * window.getScreenHeight() / window.getGuiScaledHeight()};
         });
-        context.getInput().setCursorPos(point[0], point[1]); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.getInput().setCursorPos(point[0], point[1]); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
     }
     private void seed(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, Consumer<ServerPlayer> action) {
         server.runOnServer(value -> {

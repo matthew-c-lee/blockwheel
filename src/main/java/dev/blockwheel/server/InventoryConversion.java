@@ -1,5 +1,6 @@
 package dev.blockwheel.server;
 
+import dev.blockwheel.compat.MinecraftCompatibility;
 import dev.blockwheel.core.ConversionPlan;
 import dev.blockwheel.core.FamilyCatalog;
 import dev.blockwheel.core.ManualConversionPlan;
@@ -59,7 +60,7 @@ public final class InventoryConversion {
     public static Result apply(ServerPlayer player, int slot, Item target, ManualConversionPlan<FamilyCatalog.Member> plan) {
         var policy = dev.blockwheel.Blockwheel.BUILDERS.supplyPolicy(player, false, false);
         var transaction = new InventoryTransaction(player.getInventory(), policy.shulkers() && policy.ender() ? player.getEnderChestInventory() : null);
-        var result = apply(transaction, stack -> player.drop(stack, false, true), slot, target, plan, InventoryConversion::item);
+        var result = apply(transaction, stack -> MinecraftCompatibility.drop(player, stack), slot, target, plan, InventoryConversion::item);
         player.inventoryMenu.broadcastChanges();
         return result;
     }
@@ -71,7 +72,7 @@ public final class InventoryConversion {
 
     public static Result apply(ServerPlayer player, int slot, Item target, ConversionPlan plan) {
         Inventory inventory = player.getInventory();
-        Result result = apply(inventory, stack -> player.drop(stack, false, true), slot, target, plan);
+        Result result = apply(inventory, stack -> MinecraftCompatibility.drop(player, stack), slot, target, plan);
         player.inventoryMenu.broadcastChanges();
         return result;
     }

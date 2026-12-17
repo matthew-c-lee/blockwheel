@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import dev.blockwheel.client.ClientInput;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.blockwheel.client.BlockwheelClient;
 import dev.blockwheel.client.BuilderClient;
@@ -30,7 +32,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 
@@ -46,8 +47,8 @@ public final class RestockClientTests implements FabricClientGameTest {
                         || !BlockwheelClient.FILL_NAMED_SHULKERS.getDefaultKey().equals(InputConstants.UNKNOWN)) {
                     throw new AssertionError("New actions were assigned default keys");
                 }
-                BlockwheelClient.TOGGLE_BUILDER.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_B));
-                BlockwheelClient.FILL_NAMED_SHULKERS.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_N)); KeyMapping.resetMapping();
+                BlockwheelClient.TOGGLE_BUILDER.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_B));
+                BlockwheelClient.FILL_NAMED_SHULKERS.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_N)); KeyMapping.resetMapping();
                 client.options.guiScale().set(3); client.resizeGui();
             });
             TestWorldSave save; BuilderSettings persisted;
@@ -61,19 +62,19 @@ public final class RestockClientTests implements FabricClientGameTest {
                 context.waitFor(client -> BuilderClient.settings().enabled()); context.waitTicks(5);
                 if (!BuilderClient.settings().enabled()) throw new AssertionError("Held toggle repeated");
                 context.getInput().releaseKey(BlockwheelClient.TOGGLE_BUILDER); context.waitTicks(2);
-                context.getInput().pressKey(GLFW.GLFW_KEY_B); context.waitFor(client -> !BuilderClient.settings().enabled());
-                context.getInput().pressKey(GLFW.GLFW_KEY_B); context.waitFor(client -> BuilderClient.settings().enabled());
+                context.getInput().pressKey(InputConstants.KEY_B); context.waitFor(client -> !BuilderClient.settings().enabled());
+                context.getInput().pressKey(InputConstants.KEY_B); context.waitFor(client -> BuilderClient.settings().enabled());
 
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
                 UiTestInput.settings(context); context.waitForScreen(BuilderSettingsScreen.class);
                 context.clickScreenButton(net.minecraft.network.chat.Component.translatable("ui.blockwheel.restock_tab").getString()); context.waitTicks(2); capture(context, "blockwheel-restock-defaults");
                 slider(context, "Restock below:", 9); context.waitFor(client -> BuilderClient.settings().restock().below() == 9);
-                context.getInput().pressKey(GLFW.GLFW_KEY_RIGHT); context.waitFor(client -> BuilderClient.settings().restock().below() == 10);
+                context.getInput().pressKey(InputConstants.KEY_RIGHT); context.waitFor(client -> BuilderClient.settings().restock().below() == 10);
                 slider(context, "Add up to:", 11); context.waitFor(client -> BuilderClient.settings().restock().amount() == 11);
                 context.clickScreenButton("Supply"); context.clickScreenButton("Non-blocks from shulkers: ON"); context.waitFor(client -> !BuilderClient.settings().restock().nonBlockShulkers());
                 context.clickScreenButton("Restock"); capture(context, "blockwheel-restock-custom");
                 context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class);
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
 
                 seed(context, server, connection, player -> {
                     player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE_STAIRS, 10));
@@ -102,7 +103,7 @@ public final class RestockClientTests implements FabricClientGameTest {
                 if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().getItem(9).getCount() == 4
                         && inside(connection.getServerPlayer().getEnderChestInventory().getItem(0)) == 53))
                     throw new AssertionError("Held dump repeated while held or fired again on release");
-                context.getInput().pressKey(GLFW.GLFW_KEY_N); context.waitFor(client -> client.player.getInventory().getItem(9).isEmpty());
+                context.getInput().pressKey(InputConstants.KEY_N); context.waitFor(client -> client.player.getInventory().getItem(9).isEmpty());
                 if (!server.computeOnServer(value -> inside(connection.getServerPlayer().getEnderChestInventory().getItem(0)) == 57)) throw new AssertionError("Second short dump release failed");
 
                 var supply = BuilderClient.settings().withFeature(Feature.SHULKER_SUPPLY, true);
@@ -201,10 +202,10 @@ public final class RestockClientTests implements FabricClientGameTest {
             player.getInventory().setItem(10, new ItemStack(Items.BREAD, 20));
         });
         context.waitFor(client -> client.player.canEat(false)); context.getInput().lookAt(0, -75);
-        context.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         try {
             context.waitFor(client -> client.player.getOffhandItem().is(Items.BREAD) && client.player.getOffhandItem().getCount() == 12);
-        } finally { context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); }
+        } finally { context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT); }
         if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().getItem(10).getCount() == 9
                 && connection.getServerPlayer().getMainHandItem().is(Items.DIAMOND_PICKAXE))) {
             throw new AssertionError("Completed offhand eating did not restock or changed the main hand");
@@ -234,7 +235,7 @@ public final class RestockClientTests implements FabricClientGameTest {
             return new float[]{(float) Math.toDegrees(Math.atan2(-delta.x, delta.z)),
                     (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)))};
         });
-        context.getInput().lookAt(angles[0], angles[1]); context.waitTicks(2); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        context.getInput().lookAt(angles[0], angles[1]); context.waitTicks(2); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitFor(client -> client.level.getBlockState(floor.above()).is(Blocks.DARK_OAK_SLAB)
                 && client.player.getOffhandItem().is(Items.DARK_OAK_SLAB) && client.player.getOffhandItem().getCount() == 30
                 && client.player.getInventory().getItem(9).isEmpty());
@@ -256,7 +257,7 @@ public final class RestockClientTests implements FabricClientGameTest {
                     * window.getScreenWidth() / window.getGuiScaledWidth(),
                     (slider.getY() + 10.0) * window.getScreenHeight() / window.getGuiScaledHeight()};
         });
-        context.getInput().setCursorPos(point[0], point[1]); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.getInput().setCursorPos(point[0], point[1]); context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
     }
     private void seed(ClientGameTestContext context, TestServerContext server, TestServerConnection connection, Consumer<ServerPlayer> action) {
         server.runOnServer(value -> {

@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.BlockwheelClient;
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.BuilderSettingsScreen;
@@ -24,7 +26,6 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 /** Actual UI clicks, GUI scales, floating cube frames and server-authoritative template deposits. */
 public final class UiClientTests implements FabricClientGameTest {
@@ -33,7 +34,7 @@ public final class UiClientTests implements FabricClientGameTest {
         try (var world = context.worldBuilder().create()) {
             var server = world.getServer(); var connection = world.getConnection(); connection.waitForChunksRender();
             context.waitFor(client -> BuilderClient.material(new ItemStack(Items.COBBLESTONE)) != null);
-            context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class); context.waitTicks(2);
+            context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); context.waitTicks(2);
             context.runOnClient(client -> {
                 var position = (ContainerScreenAccessor) client.gui.screen();
                 long controls = client.gui.screen().children().stream().filter(child -> child instanceof InventoryIconButton icon
@@ -51,7 +52,7 @@ public final class UiClientTests implements FabricClientGameTest {
                 }
             });
             capture(context, "blockwheel-inventory-icon-off");
-            UiTestInput.click(context, InventoryIconButton.Kind.BUILDER, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            UiTestInput.click(context, InventoryIconButton.Kind.BUILDER, InputConstants.MOUSE_BUTTON_LEFT);
             context.waitFor(client -> BuilderClient.settings().enabled()); context.waitTicks(8);
             capture(context, "blockwheel-inventory-icon-on");
             UiTestInput.settings(context); context.waitForScreen(BuilderSettingsScreen.class);
@@ -89,7 +90,7 @@ public final class UiClientTests implements FabricClientGameTest {
             }
             capture(context, "blockwheel-shift-click-merge");
             verifyEnderPanelAnchor(context);
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
 
             var sources = new net.minecraft.world.item.Item[]{Items.COBBLESTONE, Items.POLISHED_GRANITE, Items.OAK_PLANKS};
             for (int i = 0; i < sources.length; i++) {
@@ -103,7 +104,7 @@ public final class UiClientTests implements FabricClientGameTest {
                 context.getInput().holdKey(BlockwheelClient.OPEN); context.waitForScreen(RadialScreen.class);
                 capture(context, "blockwheel-cube-wheel-scale-" + guiScale + "-neutral");
                 pointRight(context); context.waitTicks(2); capture(context, "blockwheel-cube-wheel-scale-" + guiScale + "-selected");
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.getInput().releaseKey(BlockwheelClient.OPEN);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.getInput().releaseKey(BlockwheelClient.OPEN);
                 context.waitFor(client -> client.gui.screen() == null);
             }
             context.runOnClient(client -> { client.options.guiScale().set(3); client.resizeGui(); });
@@ -114,7 +115,7 @@ public final class UiClientTests implements FabricClientGameTest {
             connection.waitForClientboundPackets(); context.waitTicks(45);
             context.getInput().holdKey(BlockwheelClient.OPEN); context.waitForScreen(RadialScreen.class);
             pointRight(context); context.waitTicks(2); capture(context, "blockwheel-cube-wheel-night");
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.getInput().releaseKey(BlockwheelClient.OPEN);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.getInput().releaseKey(BlockwheelClient.OPEN);
             context.waitFor(client -> client.gui.screen() == null);
             server.runOnServer(value -> value.getCommands().performPrefixedCommand(value.createCommandSourceStack(), "time set day"));
             var settings = BuilderSettings.defaults().withEnabled(false).withFeature(Feature.SHULKER_SUPPLY, false)
@@ -127,9 +128,9 @@ public final class UiClientTests implements FabricClientGameTest {
                 player.getEnderChestInventory().setItem(0, ShulkerSupplyGameTests.box(true, new ItemStack(Items.COBBLESTONE, 1), ItemStack.EMPTY, new ItemStack(Items.DIAMOND, 1)));
                 player.getEnderChestInventory().setItem(1, ShulkerSupplyGameTests.box(false, new ItemStack(Items.COBBLESTONE, 1))); BuilderController.sync(player);
             });
-            connection.waitForClientboundPackets(); context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class);
+            connection.waitForClientboundPackets(); context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class);
             context.waitTicks(2); capture(context, "blockwheel-inventory-deposit");
-            UiTestInput.click(context, InventoryIconButton.Kind.DEPOSIT, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            UiTestInput.click(context, InventoryIconButton.Kind.DEPOSIT, InputConstants.MOUSE_BUTTON_LEFT);
             context.waitFor(client -> client.player.getMainHandItem().getCount() == 31 && client.player.getInventory().getItem(9).isEmpty());
             if (!server.computeOnServer(value -> {
                 var player = connection.getServerPlayer(); var contents = ShulkerSupplyGameTests.contents(player.getEnderChestInventory().getItem(0));
@@ -147,13 +148,13 @@ public final class UiClientTests implements FabricClientGameTest {
             connection.waitForClientboundPackets(); context.waitTicks(2);
             UiTestInput.hold(context, InventoryIconButton.Kind.DEPOSIT);
             context.waitFor(client -> client.player.getMainHandItem().is(Items.COBBLESTONE_STAIRS) && client.player.getMainHandItem().getCount() == 1);
-            context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT); context.waitTicks(2);
+            context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(2);
             if (!server.computeOnServer(value -> {
                 var contents = ShulkerSupplyGameTests.contents(connection.getServerPlayer().getEnderChestInventory().getItem(0));
                 return contents.get(0).getCount() == 64 && contents.get(1).isEmpty();
             })) throw new AssertionError("Native fill button did not coerce hotbar stairs into the existing block template");
             capture(context, "blockwheel-coerced-template-fill");
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
 
             context.runOnClient(client -> BuilderClient.request(BuilderSettings.defaults())); context.waitFor(client -> !BuilderClient.settings().enabled());
             var chest = server.computeOnServer(value -> {
@@ -177,7 +178,7 @@ public final class UiClientTests implements FabricClientGameTest {
                 }
             });
             capture(context, "blockwheel-ender-deposit-button");
-            UiTestInput.click(context, InventoryIconButton.Kind.DEPOSIT, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            UiTestInput.click(context, InventoryIconButton.Kind.DEPOSIT, InputConstants.MOUSE_BUTTON_LEFT);
             context.waitFor(client -> client.player.getInventory().getItem(9).isEmpty());
             if (!server.computeOnServer(value -> ShulkerSupplyGameTests.contents(connection.getServerPlayer().getEnderChestInventory().getItem(0)).get(0).getCount() == 4)) {
                 throw new AssertionError("Native ender chest dump did not work with Builder Mode disabled");
@@ -195,11 +196,11 @@ public final class UiClientTests implements FabricClientGameTest {
             context.waitFor(client -> client.player.getMainHandItem().isEmpty() && client.player.getInventory().getItem(9).isEmpty());
             server.runOnServer(value -> { connection.getServerPlayer().getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 3)); BuilderController.sync(connection.getServerPlayer()); });
             connection.waitForClientboundPackets(); context.waitTicks(4);
-            context.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT); context.waitTicks(4);
+            context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT); context.waitTicks(4);
             if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().getItem(9).getCount() == 3
                     && ShulkerSupplyGameTests.contents(connection.getServerPlayer().getEnderChestInventory().getItem(0)).get(0).getCount() == 16))
                 throw new AssertionError("Held deposit repeated while held or dispatched a second short action on release");
-            context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+            context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
             Blockwheel.LOGGER.info("UI client tests passed: native-hotbar polygon frames at GUI scales 2/3/4, direct destination and shift-click merging, Builder family template filling, compact controls and ender-side deposits");
         } finally {
             context.getInput().releaseKey(BlockwheelClient.OPEN);

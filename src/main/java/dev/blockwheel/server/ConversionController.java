@@ -1,5 +1,6 @@
 package dev.blockwheel.server;
 
+import dev.blockwheel.compat.MinecraftCompatibility;
 import dev.blockwheel.Blockwheel;
 import dev.blockwheel.core.ConversionPlan;
 import dev.blockwheel.core.FamilyCatalog;
@@ -40,6 +41,7 @@ public final class ConversionController {
     public void reload(MinecraftServer server) {
         sessions.clear();
         try {
+            MinecraftCompatibility.reload(server);
             var loaded = FamilyData.load(server.getResourceManager());
             FamilyCatalog expanded;
             try { expanded = WoodFamilyData.expand(server.getResourceManager(), loaded); }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.10 — Minecraft 26.2 and 26.3
+
+- Build either Minecraft target from the same checkout with `-Pminecraft_version=26.2` or `26.3`. Pin each target's dependencies and separate compiled outputs, test runtimes and release bundles.
+- Adapt native container, item-drop, stripping, rendering and keyboard/mouse APIs for 26.3 while sharing conversion and inventory policies. Select matching optional Mod Menu, Tweakeroo, MaLiLib and Litematica test releases.
+- Verify both builds in GitHub Actions. A matching `v<mod_version>` tag publishes one GitHub release with both Minecraft JARs, sources and separate checksums, using generated release notes.
+
 ## 1.0.9 — Default bucket restock
 
 - Restock buckets in either hand with Builder Mode and Hand restock enabled, without requiring Shulker Supply. Pouring replaces the spent bucket with a matching filled one; filling the last bucket replaces it with more empties. Support water, lava, powder snow, milk and mob buckets, including milking and fish capture.

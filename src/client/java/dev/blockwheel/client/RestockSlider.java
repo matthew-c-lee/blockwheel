@@ -1,10 +1,11 @@
 package dev.blockwheel.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.core.RestockSettings;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.IntConsumer;
 
@@ -20,8 +21,8 @@ final class RestockSlider extends AbstractSliderButton {
     }
     private int count() { return 1 + (int) Math.round(value * (RestockSettings.MAXIMUM - 1)); }
     @Override public boolean keyPressed(KeyEvent event) {
-        if (active && isFocused() && (event.key() == GLFW.GLFW_KEY_LEFT || event.key() == GLFW.GLFW_KEY_RIGHT)) {
-            int next = Math.clamp(count() + (event.key() == GLFW.GLFW_KEY_RIGHT ? 1 : -1), 1, RestockSettings.MAXIMUM);
+        if (active && isFocused() && (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT)) {
+            int next = Math.clamp(count() + (event.key() == InputConstants.KEY_RIGHT ? 1 : -1), 1, RestockSettings.MAXIMUM);
             setValue((next - 1.0) / (RestockSettings.MAXIMUM - 1)); return true;
         }
         return super.keyPressed(event);

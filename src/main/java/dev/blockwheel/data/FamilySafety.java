@@ -2,7 +2,7 @@ package dev.blockwheel.data;
 
 import dev.blockwheel.core.FamilyCatalog;
 import dev.blockwheel.core.WoodFamilies;
-import dev.blockwheel.mixin.AxeItemAccessor;
+import dev.blockwheel.compat.MinecraftCompatibility;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.AnvilBlock;
@@ -15,7 +15,7 @@ public final class FamilySafety {
         var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id));
         String path = Identifier.parse(id).getPath();
         return WoodFamilies.stripped(id) || block instanceof AnvilBlock || path.endsWith("_shelf")
-                || AxeItemAccessor.blockwheel$strippables().containsValue(block);
+                || MinecraftCompatibility.strippedBlocks().contains(block);
     }
     public static FamilyCatalog apply(FamilyCatalog catalog) {
         var copper = RegistryPickDefaults.copperStates();

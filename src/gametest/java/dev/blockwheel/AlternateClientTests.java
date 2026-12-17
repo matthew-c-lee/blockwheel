@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.*;
 import dev.blockwheel.core.BuilderSettings.Feature;
 import dev.blockwheel.core.InterfacePreferences;
@@ -17,7 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import org.lwjgl.glfw.GLFW;
 import java.util.List;
 
 /** Native fixed alternate selection, server-backed opt-in, local visibility preferences and feedback. */
@@ -32,11 +33,11 @@ public final class AlternateClientTests implements FabricClientGameTest {
                 if (context.computeOnClient(client -> BuilderClient.settings().feature(Feature.WOOD_TRAPDOORS))) throw new AssertionError("Trapdoor alternate was enabled by default");
                 seed(context, world, Items.OAK_PLANKS, 8);
                 open(context); point(context, 0, 24); selected(context, "Fence"); capture(context, "blockwheel-wood-without-trapdoor"); cancel(context);
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class); UiTestInput.settings(context);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); UiTestInput.settings(context);
                 context.waitForScreen(BuilderSettingsScreen.class); context.clickScreenButton("Wooden trapdoor shapes: OFF");
                 context.waitFor(client -> BuilderClient.settings().feature(Feature.WOOD_TRAPDOORS));
                 capture(context, "blockwheel-trapdoor-options"); context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class);
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
                 context.waitFor(client -> BuilderClient.material(new ItemStack(Items.OAK_TRAPDOOR)) != null);
                 open(context); point(context, 0, 24); selected(context, "Fence");
                 point(context, 24, 0); selected(context, "Stairs"); point(context, -24, 0); selected(context, "Slab");
@@ -54,7 +55,7 @@ public final class AlternateClientTests implements FabricClientGameTest {
                 context.waitFor(client -> client.player.getMainHandItem().is(Items.NETHER_BRICK_FENCE) && client.player.getMainHandItem().getCount() == 8);
                 context.waitTicks(65); // Let ordinary conversion/item-name overlays expire before interface captures.
 
-                context.getInput().pressKey(GLFW.GLFW_KEY_E); context.waitForScreen(InventoryScreen.class); context.waitTicks(2); tooltips(context, false);
+                context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); context.waitTicks(2); tooltips(context, false);
                 UiTestInput.settings(context); context.waitForScreen(BuilderSettingsScreen.class); context.clickScreenButton("Interface");
                 context.clickScreenButton("Hide button tooltips: OFF"); context.clickScreenButton("Hide Builder status text: OFF");
                 context.runOnClient(client -> {
@@ -69,7 +70,7 @@ public final class AlternateClientTests implements FabricClientGameTest {
                 context.clickScreenButton("Hide button tooltips: ON"); context.clickScreenButton("Hide Builder status text: ON");
                 context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class); context.waitTicks(2); tooltips(context, false);
                 toggle(context, true, false);
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
             }
             Blockwheel.LOGGER.info("Alternate client tests passed: fixed fence/trapdoor slots, no scroll variants, native opt-in and ratio, optional tooltips/status text, JSON persistence and retained toggle sounds");
         } finally {
@@ -78,7 +79,7 @@ public final class AlternateClientTests implements FabricClientGameTest {
         }
     }
     private void toggle(ClientGameTestContext context, boolean enabled, boolean hidden) {
-        context.runOnClient(client -> FeedbackProbe.reset()); UiTestInput.click(context, InventoryIconButton.Kind.BUILDER, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        context.runOnClient(client -> FeedbackProbe.reset()); UiTestInput.click(context, InventoryIconButton.Kind.BUILDER, InputConstants.MOUSE_BUTTON_LEFT);
         context.waitFor(client -> BuilderClient.settings().enabled() == enabled && FeedbackProbe.sounds().size() == 1);
         context.runOnClient(client -> {
             var sound = FeedbackProbe.sounds().getFirst();
@@ -110,7 +111,7 @@ public final class AlternateClientTests implements FabricClientGameTest {
     }
     private void open(ClientGameTestContext context) { context.getInput().holdKey(BlockwheelClient.OPEN); context.waitForScreen(RadialScreen.class); context.waitTicks(2); }
     private void release(ClientGameTestContext context) { context.getInput().releaseKey(BlockwheelClient.OPEN); context.waitFor(client -> client.gui.screen() == null); context.waitTicks(2); }
-    private void cancel(ClientGameTestContext context) { context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE); context.getInput().releaseKey(BlockwheelClient.OPEN); context.waitFor(client -> client.gui.screen() == null); }
+    private void cancel(ClientGameTestContext context) { context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.getInput().releaseKey(BlockwheelClient.OPEN); context.waitFor(client -> client.gui.screen() == null); }
     private void selected(ClientGameTestContext context, String name) {
         if (!context.computeOnClient(client -> client.gui.screen().getNarrationMessage().getString().startsWith(name + "."))) throw new AssertionError("Wrong radial alternate: " + name);
     }

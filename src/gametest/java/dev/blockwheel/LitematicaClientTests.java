@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.compat.LitematicaCompatibility;
 import dev.blockwheel.core.BuilderSettings;
@@ -22,7 +24,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -97,7 +98,7 @@ public final class LitematicaClientTests implements FabricClientGameTest {
                     int expected = 13;
                     try {
                         // One native click; polling must never retry Easy Place or hold the activation key.
-                        context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                        NativeTestInput.pressMouse(context, InputConstants.MOUSE_BUTTON_RIGHT);
                         context.waitFor(client -> client.level.getBlockState(position).is(Blocks.COBBLESTONE)
                                 && client.player.getMainHandItem().is(Items.COBBLESTONE) && client.player.getMainHandItem().getCount() == expected);
                     } catch (AssertionError error) {
@@ -210,7 +211,7 @@ public final class LitematicaClientTests implements FabricClientGameTest {
                 }
                 schematic.setBlock(position, block.defaultBlockState(), 3); aim(client, position);
             });
-            context.waitTicks(2); context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            context.waitTicks(2); NativeTestInput.pressMouse(context, InputConstants.MOUSE_BUTTON_RIGHT);
             context.waitFor(client -> client.level.getBlockState(position).is(block) && client.player.getMainHandItem().is(item) && client.player.getMainHandItem().getCount() == 6);
             context.waitTicks(5);
             if (!server.computeOnServer(value -> {

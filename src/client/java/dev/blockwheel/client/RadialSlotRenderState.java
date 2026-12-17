@@ -1,14 +1,11 @@
 package dev.blockwheel.client;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.blockwheel.client.mixin.GuiGraphicsAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
@@ -21,7 +18,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /** Straight polygon bands sampling the actual, resource-pack-aware hotbar sprites. */
-final class RadialSlotRenderState implements GuiElementRenderState {
+final class RadialSlotRenderState extends RadialRenderState {
     private static final Identifier HOTBAR = Identifier.withDefaultNamespace("hud/hotbar");
     private static final Identifier SELECTION = Identifier.withDefaultNamespace("hud/hotbar_selection");
     private static final Map<Integer, Hexagon> SHAPES = new HashMap<>();
@@ -60,7 +57,6 @@ final class RadialSlotRenderState implements GuiElementRenderState {
                 .addGuiElement(new RadialSlotRenderState(graphics, x, y, radius, selected));
     }
 
-    @Override public RenderPipeline pipeline() { return RenderPipelines.GUI_TEXTURED; }
     @Override public TextureSetup textureSetup() { return textureSetup; }
     @Override public ScreenRectangle scissorArea() { return scissorArea; }
     @Override public ScreenRectangle bounds() { return bounds; }

@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import dev.blockwheel.client.ClientInput;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.blockwheel.client.BlockwheelClient;
 import dev.blockwheel.client.RadialScreen;
@@ -14,7 +16,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.lwjgl.glfw.GLFW;
 
 /** Exercises nearest-pointer selection, audible feedback requests and actual release conversions. */
 public final class BlockwheelClientTests implements FabricClientGameTest {
@@ -93,8 +94,8 @@ public final class BlockwheelClientTests implements FabricClientGameTest {
                 if (!context.computeOnClient(client -> client.gui.screen().getNarrationMessage().getString().endsWith("64 -> 64"))) {
                     throw new AssertionError("Slab preview did not match the capped server output");
                 }
-                context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
-                context.getInput().pressKey(GLFW.GLFW_KEY_ENTER);
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+                context.getInput().pressKey(InputConstants.KEY_RETURN);
                 context.waitTicks(2);
                 assertInventory(world, 64, 0, 0, 0);
                 context.takeScreenshot("blockwheel-position-slabs");
@@ -137,7 +138,7 @@ public final class BlockwheelClientTests implements FabricClientGameTest {
                 seed(context, world, Items.COBBLESTONE, 64);
                 open(context);
                 move(context, 0, 24);
-                context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+                context.getInput().pressKey(InputConstants.KEY_ESCAPE);
                 context.waitFor(client -> client.gui.screen() == null);
                 context.waitTicks(3);
                 if (context.computeOnClient(client -> client.gui.screen() != null)) throw new AssertionError("Cancelled wheel reopened while held");
@@ -155,7 +156,7 @@ public final class BlockwheelClientTests implements FabricClientGameTest {
                 verifySparseFamilies(context, world);
                 seed(context, world, Items.COBBLESTONE, 64);
                 context.runOnClient(client -> {
-                    BlockwheelClient.OPEN.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_G));
+                    BlockwheelClient.OPEN.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_G));
                     KeyMapping.resetMapping();
                 });
                 open(context);
@@ -164,8 +165,8 @@ public final class BlockwheelClientTests implements FabricClientGameTest {
                 assertInventory(world, 0, 0, 64, 0);
                 assertRestored(context, originalHudHidden);
             } finally {
-                context.getInput().releaseKey(GLFW.GLFW_KEY_R);
-                context.getInput().releaseKey(GLFW.GLFW_KEY_G);
+                context.getInput().releaseKey(InputConstants.KEY_R);
+                context.getInput().releaseKey(InputConstants.KEY_G);
                 context.getInput().releaseShift();
                 context.runOnClient(client -> {
                     if (client.gui.screen() instanceof RadialScreen screen) screen.onClose();
@@ -197,8 +198,8 @@ public final class BlockwheelClientTests implements FabricClientGameTest {
         context.waitTicks(3);
         if (!context.computeOnClient(client -> client.gui.screen() instanceof RadialScreen && client.gui.hud.isHidden() == hudWasHidden
                 && !client.mouseHandler.isMouseGrabbed()
-                && GLFW.glfwGetInputMode(client.getWindow().handle(), GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_NORMAL)) {
-            throw new AssertionError(context.computeOnClient(client -> "Pointer state: screen=" + (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName()) + ", hudHidden=" + client.gui.hud.isHidden() + ", mouseLook=" + client.mouseHandler.isMouseGrabbed() + ", cursorMode=" + GLFW.glfwGetInputMode(client.getWindow().handle(), GLFW.GLFW_CURSOR)));
+                && ClientInput.isCursorVisible(client.getWindow()))) {
+            throw new AssertionError(context.computeOnClient(client -> "Pointer state: screen=" + (client.gui.screen() == null ? "null" : client.gui.screen().getClass().getSimpleName()) + ", hudHidden=" + client.gui.hud.isHidden() + ", mouseLook=" + client.mouseHandler.isMouseGrabbed() + ", cursorMode=" + ClientInput.cursorState(client.getWindow())));
         }
         assertClicks(context, 0);
     }
@@ -391,7 +392,7 @@ public final class BlockwheelClientTests implements FabricClientGameTest {
 
     private void assertRestored(ClientGameTestContext context, boolean expectedHudHidden) {
         if (!context.computeOnClient(client -> client.gui.hud.isHidden() == expectedHudHidden && client.mouseHandler.isMouseGrabbed()
-                && GLFW.glfwGetInputMode(client.getWindow().handle(), GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_DISABLED)) {
+                && ClientInput.isCursorCaptured(client.getWindow()))) {
             throw new AssertionError("HUD or gameplay mouse capture was not restored");
         }
     }

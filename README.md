@@ -1,8 +1,8 @@
 # Blockwheel
 
-**1.0.9 — Default bucket restock.**
+**1.0.10 — Minecraft 26.2 and 26.3 builds.**
 
-A Fabric mod for **Minecraft Java Edition 26.2**. Hold **R** while holding a building block, point the mouse near another shape in its family, then release **R** to convert the stack. The floating cube-shaped slots combine Minecraft's gray hotbar styling with the supplied radial reference's geometry.
+A Fabric mod for **Minecraft Java Edition 26.2 and 26.3**, with a separate JAR for each. Hold **R** while holding a building block, point the mouse near another shape in its family, then release **R** to convert the stack. The floating cube-shaped slots combine Minecraft's gray hotbar styling with the supplied radial reference's geometry.
 
 Holding a pickaxe or another non-block in the main hand makes R transform a supported block in the offhand instead. The result stays in that hand, including with Builder Mode off. A main-hand block keeps priority.
 
@@ -10,11 +10,16 @@ Holding a pickaxe or another non-block in the main hand makes R transform a supp
 
 ## Install
 
-1. Install Fabric Loader **0.19.5 or newer** for Minecraft **26.2**, with **Java 25**.
-2. Put `blockwheel-1.0.9+mc26.2.jar` and **Fabric API 0.160.0+26.2 or newer for 26.2** in your instance's `mods` folder.
+1. Install Fabric Loader **0.19.5 or newer** for your Minecraft version, with **Java 25**.
+2. Download the matching Blockwheel JAR and Fabric API from the table below, and put both in your instance's `mods` folder.
 3. For multiplayer, install both mods on the server as well. Singleplayer includes its own server automatically.
 
-Use a Fabric API build intended for **26.2**. This release does not target Bedrock, Forge, NeoForge, 26.1 or 26.3.
+| Minecraft | Blockwheel JAR | Fabric API minimum |
+| --- | --- | --- |
+| 26.2 | `blockwheel-1.0.10+mc26.2.jar` | `0.160.0+26.2` |
+| 26.3 | `blockwheel-1.0.10+mc26.3.jar` | `0.169.4+26.3` |
+
+Install only the JAR for your Minecraft version, with a Fabric API build for that version. Both downloads share one [GitHub release](https://github.com/matthew-c-lee/blockwheel/releases). The `-sources.jar` assets are for development.
 
 ## Builder Mode
 
@@ -170,20 +175,21 @@ Install JDK 25 and set `JAVA_HOME` to its installation directory, or put its `bi
 ./gradlew build
 ./gradlew runGameTest
 ./gradlew releaseArtifacts
+./gradlew -Pminecraft_version=26.3 releaseArtifacts
 ./gradlew runClientGameTest
-# Optional compatibility profile with the real Tweakeroo/MaLiLib 0.29.5 releases:
+# Optional compatibility profiles select releases for the chosen Minecraft target:
 ./gradlew runClientGameTest -PtestTweakeroo=true
-# Optional Mod Menu 20.0.3 integration profile:
+# Optional Mod Menu integration profile:
 ./gradlew runClientGameTest -PtestModMenu=true
-# Optional Litematica 0.28.8 / MaLiLib 0.29.5 profile:
+# Optional Litematica / MaLiLib profile:
 ./gradlew runClientGameTest -PtestLitematica=true
 ```
 
-On Windows use `.\gradlew.bat`. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/libs/`; `runGameTest` also runs the server integration suite on its own. `releaseArtifacts` builds and stages only those two JARs and `SHA256SUMS.txt` in `build/release/`. The installable file is `blockwheel-1.0.9+mc26.2.jar`; its internal mod version is `1.0.9`. No local tool paths or previous caches are required.
+On Windows use `.\gradlew.bat` and quote property arguments, for example `'-Pminecraft_version=26.3'`. The default target is 26.2; add `-Pminecraft_version=26.3` to any command for the other build. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/mc<version>/libs/`. `releaseArtifacts` stages those two JARs and `SHA256SUMS-mc<version>.txt` in `build/mc<version>/release/`. Outputs and test runtimes are separate, so both builds can coexist. Both archives use internal mod version `1.0.10`.
 
 The client test needs an OpenGL-capable display and a **1600×1000** viewport. Tests include a button form added entirely through data and a registered modded family with smaller stack limits and a three-unit flooring shape. Client scenarios cover inventory controls, native gameplay packets, saved preferences, dedicated-server reconnection and the radial. Test entrypoints, test data and optional compatibility dependencies are excluded from the release JAR.
 
-GitHub Actions runs the build, unit tests and server GameTests on every push/PR and manual dispatch. In **Actions → Build and test → successful run → Artifacts**, download **blockwheel-1.0.9+mc26.2**, extract it, and install the JAR without `-sources`. Client/render tests are opt-in under **Run workflow → client_tests**, with baseline, Mod Menu, Tweakeroo or Litematica profiles; CI uses Xvfb/Mesa and checks captured frames. See [development and CI](docs/DEVELOPMENT.md) for setup, artifact contents and current validation limits.
+GitHub Actions builds and verifies both Minecraft targets on every push/PR and manual dispatch. Each successful run has a separate **blockwheel-1.0.10+mc26.2** and **blockwheel-1.0.10+mc26.3** artifact. Pushing a matching version tag such as `v1.0.10` publishes one GitHub release containing both installable JARs, sources and checksums after both builds pass; release notes are generated automatically. Client/render tests are opt-in under **Run workflow → client_tests** and run on both targets with the selected optional mod profile. See [development and CI](docs/DEVELOPMENT.md).
 
 The hotbar fixture also reloads synthetic standard/HD resource packs, checks their border profiles and restores vanilla. Screenshot checks read native captures without editing them:
 
@@ -194,7 +200,7 @@ python3 src/gametest/python/verify_resource_pack_frames.py <pack-capture.png> --
 
 Use `--source-scale 2` for the HD pack fixture and match `--scale` to the capture's GUI scale. See [release verification](docs/VERIFICATION.md) for the checks actually executed and the pack layouts supported by the sampler.
 
-Pinned toolchain: Minecraft 26.2, Fabric Loader 0.19.5, Fabric API 0.160.0+26.2, Loom 1.17.21, Gradle 9.5.1, Java 25. No mappings or remapping step are needed for this unobfuscated Minecraft version.
+Pinned shared toolchain: Fabric Loader 0.19.5, Loom 1.17.21, Gradle 9.5.1 and Java 25. `gradle.properties` holds the default Minecraft target and shared mod version; `gradle/minecraft/<version>.properties` pins each target's Fabric API and optional mod test dependencies. No mappings or remapping step are needed for these unobfuscated Minecraft versions.
 
 The included [verification report](docs/VERIFICATION.md) records which checks were actually run for this release.
 

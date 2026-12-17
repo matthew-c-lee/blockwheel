@@ -49,7 +49,7 @@ public final class InventoryIconButton extends Button {
         if (!hold.pending()) return;
         if (!holdAllowed()) { cancelHold(); return; }
         var client = Minecraft.getInstance();
-        boolean down = mouseGesture ? mouseDown : InputConstants.isKeyDown(client.getWindow(), heldKey);
+        boolean down = mouseGesture ? mouseDown : ClientInput.keyDown(client.getWindow(), heldKey);
         dispatch(hold.update(Util.getMillis(), down));
     }
     @Override public void playDownSound(SoundManager sounds) { /* Server feedback supplies mode/deposit sounds. */ }
@@ -68,7 +68,7 @@ public final class InventoryIconButton extends Button {
         }
     }
     @Override protected boolean isValidClickButton(MouseButtonInfo button) {
-        return button.button() == 0 || button.button() == 1 && rightClick != null;
+        return button.button() == InputConstants.MOUSE_BUTTON_LEFT || button.button() == InputConstants.MOUSE_BUTTON_RIGHT && rightClick != null;
     }
     @Override public void onPress(InputWithModifiers input) {
         if (kind == Kind.DEPOSIT && holdAction != null) {
@@ -80,13 +80,13 @@ public final class InventoryIconButton extends Button {
             }
             return;
         }
-        if (input instanceof MouseButtonEvent event && event.button() == 1 && rightClick != null) {
+        if (input instanceof MouseButtonEvent event && event.button() == InputConstants.MOUSE_BUTTON_RIGHT && rightClick != null) {
             super.playDownSound(net.minecraft.client.Minecraft.getInstance().getSoundManager()); rightClick.run();
         }
         else super.onPress(input);
     }
     public boolean releaseHold(MouseButtonEvent event) {
-        if (event.button() != 0) return false;
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false;
         mouseDown = false;
         if (hold.pending() && mouseGesture) {
             if (holdAllowed()) dispatch(hold.update(Util.getMillis(), false)); else cancelHold();

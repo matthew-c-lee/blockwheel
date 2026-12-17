@@ -95,7 +95,7 @@ public final class ModMenuClientTests implements FabricClientGameTest {
                     context.clickScreenButton("Done"); context.waitForScreen(ModsScreen.class);
                     context.runOnClient(client -> client.gui.setScreen(null));
                 }
-                Blockwheel.LOGGER.info("Mod Menu 20.0.3 client checks passed: native Configure button, world preferences, all six tabs, local pick/interface preferences outside a world, restock defaults, master switch and parent return");
+                Blockwheel.LOGGER.info("Mod Menu client checks passed: native Configure button, world preferences, all six tabs, local pick/interface preferences outside a world, restock defaults, master switch and parent return");
             } finally {
                 context.runOnClient(client -> { client.options.guiScale().set(scale); client.resizeGui(); client.gui.setScreen(parent); });
             }

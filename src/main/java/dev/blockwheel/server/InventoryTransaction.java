@@ -1,5 +1,6 @@
 package dev.blockwheel.server;
 
+import dev.blockwheel.compat.MinecraftCompatibility;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.Container;
@@ -74,7 +75,7 @@ public final class InventoryTransaction {
         return stack.getCount() == 1 && stack.getItem() instanceof BlockItem block
                 && block.getBlock() instanceof ShulkerBoxBlock && !stack.has(DataComponents.LOCK)
                 && !stack.has(DataComponents.CONTAINER_LOOT)
-                && stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).allItemsCopyStream().limit(28).count() <= 27;
+                && MinecraftCompatibility.containerSize(stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY)) <= 27;
     }
 
     /** One shadow copy per box. Only source-slot counts may be changed. */

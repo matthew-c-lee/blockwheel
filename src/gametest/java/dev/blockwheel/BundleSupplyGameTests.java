@@ -26,7 +26,7 @@ import java.util.Arrays;
 public final class BundleSupplyGameTests {
     public static ItemStack bundle(int selected, ItemStack... stacks) {
         var contents = new BundleContents(Arrays.stream(stacks).map(ItemStackTemplate::fromNonEmptyStack).toList());
-        if (selected >= 0) { var mutable = new BundleContents.Mutable(contents); mutable.toggleSelectedItem(selected); contents = mutable.toImmutable(); }
+        if (selected >= 0) { var mutable = dev.blockwheel.compat.MinecraftCompatibility.mutableBundle(contents); mutable.toggleSelectedItem(selected); contents = mutable.toImmutable(); }
         var bundle = new ItemStack(Items.BUNDLE); bundle.set(DataComponents.BUNDLE_CONTENTS, contents);
         bundle.set(DataComponents.CUSTOM_NAME, Component.literal("Building bundle")); return bundle;
     }

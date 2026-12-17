@@ -1,5 +1,6 @@
 package dev.blockwheel.server;
 
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -127,7 +128,7 @@ public final class MaterialSupply {
         var material = materials.resolve(stack);
         if (material != null && material.family() == family) return (long) stack.getCount() * material.form().units();
         if (BundleSupply.supported(stack)) return stack.getOrDefault(DataComponents.BUNDLE_CONTENTS,
-                net.minecraft.world.item.component.BundleContents.EMPTY).itemCopyStream().mapToLong(content -> {
+                net.minecraft.world.item.component.BundleContents.EMPTY).items().stream().map(ItemStackTemplate::create).mapToLong(content -> {
             var inner = materials.resolve(content);
             return inner != null && inner.family() == family ? (long) content.getCount() * inner.form().units() : 0;
         }).sum();

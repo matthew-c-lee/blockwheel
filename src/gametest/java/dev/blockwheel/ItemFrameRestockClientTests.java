@@ -1,5 +1,7 @@
 package dev.blockwheel;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.core.BuilderSettings;
 import dev.blockwheel.core.BuilderSettings.Feature;
@@ -16,7 +18,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 /** Real right-click frame placement with carried/remote supply and the non-block option. */
 public final class ItemFrameRestockClientTests implements FabricClientGameTest {
@@ -47,7 +48,7 @@ public final class ItemFrameRestockClientTests implements FabricClientGameTest {
                             (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)))};
                 });
                 context.getInput().lookAt(angles[0], angles[1]); context.waitTicks(2);
-                context.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
                 context.waitFor(client -> {
                     var held = offhand ? client.player.getOffhandItem() : client.player.getMainHandItem();
                     return held.is(item) && held.getCount() == 7;
