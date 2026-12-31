@@ -1,0 +1,98 @@
+name: Quick-stack native smoke test
+
+on:
+  push:
+    branches: [verify/quick-stack-v1.0.13]
+
+permissions:
+  contents: read
+
+jobs:
+  native-quick-stack:
+    name: Native Quick-stack on Minecraft 26.3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SDL_VIDEODRIVER: x11
+      LIBGL_ALWAYS_SOFTWARE: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: true
+      - name: Install virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y xvfb xauth openbox libgl1-mesa-dri libegl1 libglx-mesa0 libasound2t64
+      - name: Prepare the focused client fixture
+        run: |
+          mkdir -p build/smoke
+          curl --fail --silent --show-error --location --output build/smoke/enderpocket.jar https://cdn.modrinth.com/data/c6hQLvBw/versions/8dyiRICw/enderpocket-0.1.8.jar
+          echo '587c5714f51779b302333e9945802df68fb8594108dc6eff01e0dba81d33c1622e6b29bef16688e1c3af9d29b112a1544ba986860b54b7d5f960bf32270ae20c  build/smoke/enderpocket.jar' | sha512sum --check
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          manifest = Path('src/gametest/resources/fabric.mod.json')
+          data = json.loads(manifest.read_text(encoding='utf-8'))
+          data['entrypoints']['fabric-client-gametest'] = ['dev.blockwheel.EnderPocketClientTests']
+          manifest.write_text(json.dumps(data), encoding='utf-8')
+          PY
+      - name: Prepare fonts for the silent client test
+        run: |
+          ./gradlew --no-daemon --console=plain -Pminecraft_version=26.3 generateDLIConfig
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          directory = Path('build/smoke/assets').resolve()
+          index_hash = 'c6e3361423de4b9b3b35cef61806a8f7f59dd4a7'
+          with urlopen(f'https://piston-meta.mojang.com/v1/packages/{index_hash}/34.json', timeout=20) as response:
+              index = response.read()
+          assert hashlib.sha1(index).hexdigest() == index_hash
+          fonts = {}
+          for name, entry in json.loads(index)['objects'].items():
+              if not name.startswith('minecraft/font/'):
+                  continue
+              digest = entry['hash']
+              with urlopen(f'https://resources.download.minecraft.net/{digest[:2]}/{digest}', timeout=20) as response:
+                  resource = response.read()
+              assert hashlib.sha1(resource).hexdigest() == digest
+              output = directory / 'objects' / digest[:2] / digest
+              output.parent.mkdir(parents=True, exist_ok=True)
+              output.write_bytes(resource)
+              fonts[name] = entry
+          (directory / 'indexes').mkdir(parents=True, exist_ok=True)
+          (directory / 'indexes' / 'quick-stack.json').write_text(json.dumps({'objects': fonts}), encoding='utf-8')
+
+          launch = Path('.gradle/loom-cache/launch.cfg')
+          lines = launch.read_text(encoding='utf-8').splitlines()
+          lines[lines.index('\t--assetsDir') + 1] = f'\t{directory}'
+          lines[lines.index('\t--assetIndex') + 1] = '\tquick-stack'
+          launch.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          PY
+      - name: Exercise tap, hold, release and cancellation
+        run: |
+          xvfb-run -a -s '-screen 0 1600x1000x24' bash -c '
+            openbox >/tmp/quick-stack-openbox.log 2>&1 &
+            exec ./gradlew --no-daemon --console=plain -Pminecraft_version=26.3 "-PtestEnderPocketJar=$PWD/build/smoke/enderpocket.jar" runClientGameTest -x downloadAssets -x generateDLIConfig
+          '
+          grep -F 'tap, hotbar/offhand hold, no repeat and pointer cancellation' build/mc26.3/run/clientGameTest/logs/latest.log
+      - name: Preserve client diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quick-stack-native-log
+          path: |
+            build/mc26.3/run/clientGameTest/logs/latest.log
+            build/mc26.3/run/clientGameTest/crash-reports/
+          if-no-files-found: ignore
