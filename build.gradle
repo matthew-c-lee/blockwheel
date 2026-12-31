@@ -139,6 +139,11 @@ if (providers.gradleProperty('testModMenu').map { it.toBoolean() }.getOrElse(fal
     }
 }
 
+def testEnderPocketJar = providers.gradleProperty('testEnderPocketJar').orNull
+if (testEnderPocketJar != null) {
+    dependencies { gametestRuntimeOnly files(testEnderPocketJar) }
+}
+
 jar {
     from('LICENSE') { rename { "${it}_blockwheel" } }
 }

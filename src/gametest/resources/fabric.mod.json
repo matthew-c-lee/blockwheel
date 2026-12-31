@@ -36,6 +36,7 @@
       "dev.blockwheel.SignGameTests"
     ],
     "fabric-client-gametest": [
+      "dev.blockwheel.EnderPocketClientTests",
       "dev.blockwheel.BlockwheelClientTests",
       "dev.blockwheel.OffhandWheelClientTests",
       "dev.blockwheel.BuilderClientTests",

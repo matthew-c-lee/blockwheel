@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 /** Shared server-side material planning. Automatic operations never drop output. */
 public final class BuilderInventory {
@@ -451,16 +452,14 @@ public final class BuilderInventory {
         return material != null && material.family().logBased() && material.form().base();
     }
     /** Convert ordinary loose inputs into one existing named template using the shared acquisition engine. */
-    Plan fillTemplate(InventoryTransaction snapshot, int outer, int inner) { return fillTemplate(snapshot, true, outer, inner); }
-    Plan fillTemplate(InventoryTransaction snapshot, boolean remote, int outer, int inner) {
-        return fillTemplate(snapshot, remote, outer, inner, false);
-    }
-    Plan fillTemplate(InventoryTransaction snapshot, boolean remote, int outer, int inner, boolean includeHotbar) {
+    Plan fillTemplate(InventoryTransaction snapshot, boolean remote, int outer, int inner, boolean includeHotbar,
+            Predicate<Item> acceptsSource) {
         var box = snapshot.box(remote, outer);
         if (box == null || box.reserve() != 1 || box.space(inner) == 0) return null;
         var target = materials.resolve(box.get(inner));
         if (target == null) return null;
-        var sources = MaterialSupply.collectDeposit(snapshot, materials, target, includeHotbar);
+        var sources = MaterialSupply.collectDeposit(snapshot, materials, target, includeHotbar).stream()
+                .filter(source -> acceptsSource.test(source.form().item())).toList();
         if (target.family().logBased()) return acquireBatches(snapshot, target, box.space(inner), sources, (candidate, count) ->
                 candidate.box(remote, outer).fillExisting(inner, new ItemStack(target.form().item(), count)) == count);
         return acquire(snapshot, target, box.space(inner), sources, (candidate, count) ->

@@ -29,14 +29,14 @@ Optional mod test releases are pinned by immutable Modrinth version IDs. They re
 Each target keeps outputs and runtimes under `build/mc<version>/`; switching targets requires no clean. `clean` removes only the selected target's outputs. `releaseArtifacts` stages only production archives and checksums, using Gradle's actual archive outputs:
 
 ```text
-build/mc26.2/release/blockwheel-1.0.11+mc26.2.jar
-build/mc26.2/release/blockwheel-1.0.11+mc26.2-sources.jar
+build/mc26.2/release/blockwheel-1.0.12+mc26.2.jar
+build/mc26.2/release/blockwheel-1.0.12+mc26.2-sources.jar
 build/mc26.2/release/SHA256SUMS-mc26.2.txt
-build/mc26.3/release/blockwheel-1.0.11+mc26.3.jar
-build/mc26.3/release/blockwheel-1.0.11+mc26.3-sources.jar
+build/mc26.3/release/blockwheel-1.0.12+mc26.3.jar
+build/mc26.3/release/blockwheel-1.0.12+mc26.3-sources.jar
 build/mc26.3/release/SHA256SUMS-mc26.3.txt
-build/mc26.4/release/blockwheel-1.0.11+mc26.4.jar
-build/mc26.4/release/blockwheel-1.0.11+mc26.4-sources.jar
+build/mc26.4/release/blockwheel-1.0.12+mc26.4.jar
+build/mc26.4/release/blockwheel-1.0.12+mc26.4-sources.jar
 build/mc26.4/release/SHA256SUMS-mc26.4.txt
 ```
 
@@ -52,13 +52,13 @@ The single `.github/workflows/build.yml` runs on pushes, pull requests and manua
 
 All three matrix entries must pass. Fail-fast is disabled so one target's failure does not hide the other targets' results. Read-only permissions, a 30-minute timeout per build and cancellation of superseded runs are configured. Gradle's action validates wrapper JARs and manages its cache; PR/non-default-branch runs only read it. There is no overlapping Java/Gradle cache.
 
-Successful verification uploads separate **blockwheel-1.0.11+mc26.2**, **blockwheel-1.0.11+mc26.3** and **blockwheel-1.0.11+mc26.4** bundles. Open **Actions → Build and test → successful run → Artifacts**, download/extract the matching bundle, and install the JAR without `-sources`. Reports and logs are separate **blockwheel-verification-mc<target>-<attempt>** artifacts, even on failure. Binaries are retained for 30 days; diagnostics for 14, subject to repository policy.
+Successful verification uploads separate **blockwheel-1.0.12+mc26.2**, **blockwheel-1.0.12+mc26.3** and **blockwheel-1.0.12+mc26.4** bundles. Open **Actions → Build and test → successful run → Artifacts**, download/extract the matching bundle, and install the JAR without `-sources`. Reports and logs are separate **blockwheel-verification-mc<target>-<attempt>** artifacts, even on failure. Binaries are retained for 30 days; diagnostics for 14, subject to repository policy.
 
 To publish, increment `mod_version`, review/commit the changes, then push a matching tag:
 
 ```sh
-git tag v1.0.11
-git push origin v1.0.11
+git tag v1.0.12
+git push origin v1.0.12
 ```
 
 Tag names must equal `v<mod_version>` in that checkout. A `v*` tag mismatch fails verification. After **all three** verification jobs succeed, one downstream job downloads only their installable bundles, requires all nine expected files and validates all three checksum manifests. It creates **one GitHub release** for that tag, with the three Minecraft JARs, their sources and distinct checksum assets. GitHub generates release notes automatically; no hand-written release description is required. Assets are passed together to `gh release create`, which uploads them before publication. Branch pushes, PRs and ordinary manual dispatches upload Actions artifacts without publishing a release. Existing releases are not overwritten by reruns.
@@ -77,6 +77,7 @@ For local testing with an OpenGL-capable display:
 ./gradlew -Pminecraft_version=26.3 runClientGameTest -PtestModMenu=true
 ./gradlew -Pminecraft_version=26.3 runClientGameTest -PtestTweakeroo=true
 ./gradlew -Pminecraft_version=26.3 runClientGameTest -PtestLitematica=true
+./gradlew -Pminecraft_version=26.3 runClientGameTest -PtestEnderPocketJar=/path/to/enderpocket-26.3.jar
 ```
 
 Optional profiles can be combined. For Linux, use `LIBGL_ALWAYS_SOFTWARE=true xvfb-run -a -s '-screen 0 1600x1000x24'` before the Gradle command, with Xvfb, xauth and Mesa EGL/GL installed. Screenshots are in `build/mc<version>/run/clientGameTest/screenshots/`. Python 3/Pillow are needed only for the image checks; see the scripts in [README](../README.md#build-and-test). A new client run recreates that target's test runtime; preserve diagnostics first if needed.

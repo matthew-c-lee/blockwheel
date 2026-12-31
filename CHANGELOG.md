@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.12 — Side-panel Quick-stack
+
+- Explorer's Ender Chest's Quick-stack button in the player inventory also fills existing stacks inside named ender shulkers. It honors Blockwheel's remote access rules and leaves the hotbar, offhand, and any ender chest item required by the panel alone. Loose Quick-stack still runs afterward.
+
 ## 1.0.11 — Minecraft 26.4
 
 - Add a Minecraft 26.4 build alongside 26.2 and 26.3, with matching Fabric API and optional Mod Menu, Tweakeroo, MaLiLib and Litematica profiles.

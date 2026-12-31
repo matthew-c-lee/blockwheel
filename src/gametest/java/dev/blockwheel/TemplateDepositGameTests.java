@@ -81,6 +81,46 @@ public final class TemplateDepositGameTests {
                 && ShulkerSupplyGameTests.contents(p.getEnderChestInventory().getItem(0)).get(0).getCount() == 21, "Completed hold did not include hotbar coercion");
         test.succeed();
     }
+
+    @GameTest public void sidePanelQuickStackRespectsEnderAccessAndMainInventoryScope(GameTestHelper test) {
+        var p = player(test);
+        var settings = Blockwheel.BUILDERS.settings(p).withFeature(Feature.EXPERIMENTAL_WOOD, true);
+        Blockwheel.BUILDERS.configure(p, settings.withFeature(Feature.ENDER_ACCESS, false));
+        var inventory = p.getInventory();
+        var ender = p.getEnderChestInventory();
+        var template = ShulkerSupplyGameTests.box(true, new ItemStack(Items.COBBLESTONE, 1), new ItemStack(Items.ENDER_CHEST));
+        var carried = ShulkerSupplyGameTests.box(true, new ItemStack(Items.COBBLESTONE, 1));
+        ender.setItem(0, template.copy());
+        inventory.setItem(0, new ItemStack(Items.COBBLESTONE, 5));
+        inventory.setItem(9, new ItemStack(Items.COBBLESTONE_SLAB, 6));
+        inventory.setItem(10, new ItemStack(Items.ENDER_CHEST));
+        inventory.setItem(11, carried.copy());
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.COBBLESTONE, 7));
+
+        test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true)
+                && ItemStack.matches(inventory.getItem(11), carried) && ItemStack.matches(ender.getItem(0), template),
+                "Side-panel Quick-stack bypassed remote access via carried templates");
+        Blockwheel.BUILDERS.configure(p, settings.withFeature(Feature.ENDER_ACCESS, true));
+        boolean allowed = Blockwheel.BUILDERS.enderAllowed();
+        try {
+            Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(false));
+            test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true), "Side-panel Quick-stack bypassed server policy");
+            Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(true));
+            p.containerMenu.setCarried(new ItemStack(Items.DIRT));
+            test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true), "Side-panel Quick-stack ignored the carried cursor item");
+            p.containerMenu.setCarried(ItemStack.EMPTY);
+            test.assertTrue(Blockwheel.BUILDERS.quickStackTemplates(p, true), "Side-panel Quick-stack missed a compatible main-inventory source");
+            var contents = ShulkerSupplyGameTests.contents(ender.getItem(0));
+            test.assertTrue(contents.get(0).getCount() == 4 && contents.get(1).getCount() == 1
+                    && inventory.getItem(9).isEmpty() && inventory.getItem(10).is(Items.ENDER_CHEST)
+                    && inventory.getItem(0).getCount() == 5 && p.getOffhandItem().getCount() == 7
+                    && ItemStack.matches(inventory.getItem(11), carried), "Side-panel Quick-stack spent protected items or used the wrong destination");
+            test.assertTrue(Blockwheel.BUILDERS.quickStackTemplates(p, false) && inventory.getItem(10).isEmpty()
+                    && ShulkerSupplyGameTests.contents(ender.getItem(0)).get(1).getCount() == 2,
+                    "Side-panel Quick-stack applied the carry rule when disabled");
+        } finally { Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(allowed)); }
+        test.succeed();
+    }
     @GameTest public void shortExperimentalLogPackingUsesOnlyMainSources(GameTestHelper test) {
         var p = player(test); Blockwheel.BUILDERS.configure(p, Blockwheel.BUILDERS.settings(p).withFeature(Feature.EXPERIMENTAL_WOOD, true));
         p.getInventory().setItem(0, new ItemStack(Items.OAK_STAIRS, 24)); p.getInventory().setItem(9, new ItemStack(Items.OAK_STAIRS, 25));

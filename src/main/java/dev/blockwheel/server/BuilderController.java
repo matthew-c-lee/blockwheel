@@ -29,6 +29,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.IdentityHashMap;
+import java.util.function.Predicate;
 
 /** Event boundaries and authorization; all inventory calculation lives in the shared planner. */
 public final class BuilderController {
@@ -263,16 +265,26 @@ public final class BuilderController {
         return fillTemplates(player, containerId, false);
     }
     public boolean fillTemplates(ServerPlayer player, int containerId, boolean includeHotbar) {
+        return fillTemplates(player, containerId, includeHotbar, true, item -> true);
+    }
+    /** The optional inventory side panel adds a main-only deposit into ender templates. */
+    public boolean quickStackTemplates(ServerPlayer player, boolean keepEnderChests) {
+        if (player.containerMenu != player.inventoryMenu) return false;
+        return fillTemplates(player, player.inventoryMenu.containerId, false, false,
+                item -> !keepEnderChests || item != Items.ENDER_CHEST);
+    }
+    private boolean fillTemplates(ServerPlayer player, int containerId, boolean includeHotbar,
+            boolean allowCarried, Predicate<Item> acceptsSource) {
         var menu = player.containerMenu;
         if (!usable(player) || menu.containerId != containerId || !menu.getCarried().isEmpty()) return false;
         boolean openEnder = menu instanceof ChestMenu chest && chest.getContainer() == player.getEnderChestInventory();
-        boolean carried = settings(player).feature(Feature.EXPERIMENTAL_WOOD);
+        boolean carried = allowCarried && settings(player).feature(Feature.EXPERIMENTAL_WOOD);
         boolean remote = settings(player).feature(Feature.ENDER_ACCESS) && enderAllowed();
         if (!openEnder && (menu != player.inventoryMenu || !remote && !carried)) return false;
         busy.add(player.getUUID());
         try {
             var plan = TemplateDeposit.plan(player.getInventory(), openEnder || remote ? player.getEnderChestInventory() : null,
-                    planner(player), settings(player).enabled(), carried, includeHotbar);
+                    planner(player), settings(player).enabled(), carried, includeHotbar, acceptsSource);
             if (plan.count() == 0 || player.containerMenu != menu || !plan.transaction().commit()) return false;
             sync(player); feedback(player, BuilderPayloads.Feedback.DEPOSIT); return true;
         } finally { busy.remove(player.getUUID()); }
