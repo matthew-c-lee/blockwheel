@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Searchable, paginated picture grid of placeable block items. */
-public final class BlockPickerScreen extends Screen {
+public final class BlockPickerScreen extends CompatibleScreen {
     private final Screen parent;
     private final Consumer<String> select;
     private final Predicate<String> allowed;
@@ -60,8 +60,8 @@ public final class BlockPickerScreen extends Screen {
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (vertical != 0) { page += vertical < 0 ? 1 : -1; refresh(); return true; } return super.mouseScrolled(x, y, horizontal, vertical);
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta); graphics.centeredText(font, title, width / 2, 15, 0xffffffff);
+    @Override public void extractUi(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractUi(graphics, mouseX, mouseY, delta); graphics.centeredText(font, title, width / 2, 15, 0xffffffff);
         graphics.centeredText(font, Component.translatable("ui.blockwheel.pick.pages", page + 1, pages, count), width / 2, height - 48, 0xffc8c8c8);
         if (count == 0) graphics.centeredText(font, Component.translatable("ui.blockwheel.pick.no_blocks"), width / 2, 85, 0xffc8c8c8);
     }

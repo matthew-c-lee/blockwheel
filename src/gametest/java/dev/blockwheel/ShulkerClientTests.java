@@ -52,7 +52,7 @@ public final class ShulkerClientTests implements FabricClientGameTest {
     }
     @Override public void runTest(ClientGameTestContext context) {
         try {
-            TestWorldSave saved; ItemStack persisted;
+            TestWorldSave saved; com.google.gson.JsonElement persisted;
             try (var world = context.worldBuilder().create()) {
                 var server = world.getServer(); var connection = world.getConnection(); ready(context, connection);
                 if (BuilderClient.settings().shulkerSupply()) throw new AssertionError("New player was opted into shulker supply");
@@ -65,29 +65,31 @@ public final class ShulkerClientTests implements FabricClientGameTest {
                 context.clickScreenButton("Done"); context.waitForScreen(InventoryScreen.class);
                 context.getInput().pressKey(InputConstants.KEY_ESCAPE); context.waitFor(client -> client.gui.screen() == null);
                 configure(context, settings()); exercise(context, server, connection);
-                persisted = server.computeOnServer(value -> connection.getServerPlayer().getEnderChestInventory().getItem(0).copy());
+                persisted = server.computeOnServer(value -> StackPersistence.capture(value, connection.getServerPlayer().getEnderChestInventory().getItem(0)));
                 saved = world.getWorldSave();
             }
             try (var reopened = saved.open()) {
                 ready(context, reopened.getConnection());
                 context.waitFor(client -> BuilderClient.settings().equals(settings()));
-                if (!reopened.getServer().computeOnServer(value -> ItemStack.matches(persisted,
-                        reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(0)))) {
-                    throw new AssertionError("Remote shulker contents/metadata did not survive world close and reopen");
+                if (!reopened.getServer().computeOnServer(value -> persisted.equals(StackPersistence.capture(value,
+                        reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(0))))) {
+                    throw new AssertionError("Remote shulker contents/metadata did not survive world close and reopen: "
+                            + reopened.getServer().computeOnServer(value -> "expected=" + persisted + "; actual="
+                            + StackPersistence.capture(value, reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(0))));
                 }
                 synced(context, reopened.getServer(), reopened.getConnection());
             }
             Properties properties = new Properties(); properties.setProperty("online-mode", "false"); properties.setProperty("max-tick-time", "-1");
             properties.setProperty("level-name", "blockwheel-shulker-test-" + System.nanoTime());
             try (var server = context.worldBuilder().createServer(properties)) {
-                ItemStack remote;
+                com.google.gson.JsonElement remote;
                 try (var connection = server.connect()) {
                     ready(context, connection); configure(context, settings()); exercise(context, server, connection);
-                    remote = server.computeOnServer(value -> connection.getServerPlayer().getEnderChestInventory().getItem(0).copy());
+                    remote = server.computeOnServer(value -> StackPersistence.capture(value, connection.getServerPlayer().getEnderChestInventory().getItem(0)));
                 }
                 try (var connection = server.connect()) {
                     ready(context, connection); context.waitFor(client -> BuilderClient.settings().equals(settings()));
-                    if (!server.computeOnServer(value -> ItemStack.matches(remote, connection.getServerPlayer().getEnderChestInventory().getItem(0)))) {
+                    if (!server.computeOnServer(value -> remote.equals(StackPersistence.capture(value, connection.getServerPlayer().getEnderChestInventory().getItem(0))))) {
                         throw new AssertionError("Remote withdrawal did not persist after dedicated-server reconnect");
                     }
                     synced(context, server, connection);

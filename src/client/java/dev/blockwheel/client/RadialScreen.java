@@ -11,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -21,7 +20,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.entity.player.Inventory;
 
 /** Backend-independent GUI extraction: works through Minecraft's OpenGL/Vulkan pipelines. */
-public final class RadialScreen extends Screen {
+public final class RadialScreen extends CompatibleScreen {
     private static final float SELECTION_VOLUME = 0.5f;
     private final Payloads.Wheel wheel;
     private final int selectedSlot;
@@ -93,7 +92,7 @@ public final class RadialScreen extends Screen {
         selected = next;
     }
     private void playSelectionSound() {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+        minecraft.getSoundManager().play(ClientGui.sound(
                 SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_ON, 1.1f, SELECTION_VOLUME));
     }
     private boolean current(Payloads.Option option) { return option.itemId().equals(wheel.sourceItem()); }
@@ -125,12 +124,12 @@ public final class RadialScreen extends Screen {
 
     @Override public boolean isPauseScreen() { return false; }
 
-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    @Override public void extractUiBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         // Keep the world and HUD unobscured; also skip Screen's default background.
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    @Override public void extractUi(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractUi(graphics, mouseX, mouseY, delta);
         RadialLayout layout = layout();
         updateSelection();
         for (int i = 0; i < optionCount(); i++) {

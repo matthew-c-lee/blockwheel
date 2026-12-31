@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.11 — Minecraft 26.4
+
+- Add a Minecraft 26.4 build alongside 26.2 and 26.3, with matching Fabric API and optional Mod Menu, Tweakeroo, MaLiLib and Litematica profiles.
+- Adapt screen/button extraction, native GUI pipelines, atlas textures, recipe-book visibility and UI sounds while sharing layouts, input and inventory policies. Preserve native stripping exclusions with optional transformer sounds.
+- Upgrade the shared Gradle wrapper to 9.8.0 for 26.4's Loom 1.19.7 requirement; retain Loom 1.17.21 and existing dependency baselines for older targets. CI now verifies and publishes all three builds in one tagged release.
+
 ## 1.0.10 — Minecraft 26.2 and 26.3
 
 - Build either Minecraft target from the same checkout with `-Pminecraft_version=26.2` or `26.3`. Pin each target's dependencies and separate compiled outputs, test runtimes and release bundles.

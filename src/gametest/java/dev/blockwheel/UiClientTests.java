@@ -222,7 +222,7 @@ public final class UiClientTests implements FabricClientGameTest {
         try {
             context.runOnClient(client -> {
                 for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) {
-                    client.player.inventoryMenu.slots.add(new Slot(client.player.getEnderChestInventory(), row * 9 + column,
+                    client.player.inventoryMenu.slots.add(NativeTestInput.containerSlot(client.player.getEnderChestInventory(), row * 9 + column,
                             192 + column * 18, 18 + row * 18));
                 }
             });

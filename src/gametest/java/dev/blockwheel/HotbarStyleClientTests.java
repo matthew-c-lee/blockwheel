@@ -6,7 +6,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
+import dev.blockwheel.client.ClientGui;
+import dev.blockwheel.client.CompatibleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -68,16 +69,16 @@ public final class HotbarStyleClientTests implements FabricClientGameTest {
         }
     }
 
-    private static final class ReferenceScreen extends Screen {
+    private static final class ReferenceScreen extends CompatibleScreen {
         private ReferenceScreen() { super(Component.literal("Hotbar rendering test fixture")); }
-        @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        @Override public void extractUi(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             graphics.fill(0, 0, width, height, 0xff6a8bad);
             BlockwheelStyle.cubeSlot(graphics, 80, 80, 22, false);
             BlockwheelStyle.cubeSlot(graphics, 160, 80, 22, true);
             BlockwheelStyle.control(graphics, 300, 80, false, true, false, false);
             BlockwheelStyle.control(graphics, 330, 80, true, true, false, false);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/hotbar"), 24, 140, 182, 22);
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/hotbar_selection"), 240, 140, 24, 23);
+            graphics.blitSprite(ClientGui.TEXTURED, Identifier.withDefaultNamespace("hud/hotbar"), 24, 140, 182, 22);
+            graphics.blitSprite(ClientGui.TEXTURED, Identifier.withDefaultNamespace("hud/hotbar_selection"), 240, 140, 24, 23);
         }
     }
 }

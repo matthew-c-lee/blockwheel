@@ -18,7 +18,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
 import java.util.HashMap;
@@ -82,7 +81,7 @@ public final class BuilderClient {
                 case BuilderPayloads.Feedback.MODE_OFF -> SoundEvents.GRINDSTONE_USE;
                 default -> SoundEvents.END_PORTAL_FRAME_FILL;
             };
-            client.getSoundManager().play(SimpleSoundInstance.forUI(sound, 1f, .65f));
+            client.getSoundManager().play(ClientGui.sound(sound, 1f, .65f));
             if (payload.kind() != BuilderPayloads.Feedback.DEPOSIT && client.player != null
                     && !InterfacePreferencesClient.settings().hideBuilderMessages()) {
                 client.player.sendOverlayMessage(Component.translatable(payload.kind() == BuilderPayloads.Feedback.MODE_ON

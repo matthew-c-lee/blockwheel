@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /** Manual wheel options first; optional inventory and retrieval policies have their own pages. */
-public final class BuilderSettingsScreen extends Screen {
+public final class BuilderSettingsScreen extends CompatibleScreen {
     private final Screen parent;
     private enum Page {
         WHEEL("ui.blockwheel.radial_tab"), BUILDER("ui.blockwheel.general_tab"),
@@ -120,11 +120,11 @@ public final class BuilderSettingsScreen extends Screen {
     private static boolean featureAvailable(Feature feature) {
         return BuilderClient.available() && (feature != Feature.ENDER_ACCESS || BuilderClient.enderAllowed());
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    @Override public void extractUi(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         if (master != null) { master.setMessage(BuilderClient.modeLabel()); master.active = BuilderClient.available(); }
         if (nonBlockShulkers != null) { nonBlockShulkers.setMessage(nonBlockLabel()); nonBlockShulkers.active = BuilderClient.available(); }
         buttons.forEach((feature, button) -> { button.setMessage(label(feature)); button.active = featureAvailable(feature); });
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractUi(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, title, width / 2, 14, 0xffffffff);
         graphics.centeredText(font, Component.translatable("ui.blockwheel.settings." + page.name().toLowerCase(Locale.ROOT) + ".description"), width / 2, 64, 0xffd0d0d0);
         Component scope;

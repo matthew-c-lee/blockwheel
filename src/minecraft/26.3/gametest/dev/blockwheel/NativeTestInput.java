@@ -12,6 +12,9 @@ public final class NativeTestInput {
     private static int injectedButton = -1;
     private static boolean injectedDown;
     private NativeTestInput() {}
+    public static net.minecraft.world.inventory.Slot containerSlot(net.minecraft.world.Container container, int slot, int x, int y) {
+        return new net.minecraft.world.inventory.Slot(container, slot, x, y);
+    }
     public static void pressMouse(ClientGameTestContext context, int button) {
         try {
             mouse(context, button, true); context.getInput().holdMouse(button); context.waitTick();

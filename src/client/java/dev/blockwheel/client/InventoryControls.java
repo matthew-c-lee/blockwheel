@@ -1,7 +1,6 @@
 package dev.blockwheel.client;
 
 import dev.blockwheel.client.mixin.ContainerScreenAccessor;
-import dev.blockwheel.client.mixin.RecipeBookScreenAccessor;
 import dev.blockwheel.core.BuilderSettings.Feature;
 import dev.blockwheel.network.BuilderPayloads;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -39,7 +38,7 @@ public final class InventoryControls {
             else dump.cancelHold();
         };
         update.run();
-        ScreenEvents.beforeExtract(screen).register((current, graphics, mouseX, mouseY, delta) -> update.run());
+        ClientGui.beforeExtract(screen, update);
         ScreenEvents.afterTick(screen).register(current -> update.run());
         ScreenEvents.remove(screen).register(current -> dump.cancelHold());
         ScreenMouseEvents.afterMouseRelease(screen).register((current, event, handled) -> {
@@ -54,12 +53,11 @@ public final class InventoryControls {
         present(screen, mode, preferences.showBuilderButton()); present(screen, dump, preferences.showShulkerRefillControls());
         var client = Minecraft.getInstance(); var position = (ContainerScreenAccessor) screen;
         int left = position.blockwheel$getLeft(), top = position.blockwheel$getTop();
-        boolean covered = screen instanceof InventoryScreen && ((RecipeBookScreenAccessor) screen).blockwheel$isNarrow()
-                && ((RecipeBookScreenAccessor) screen).blockwheel$getBook().isVisible();
+        boolean covered = screen instanceof InventoryScreen inventory && ClientGui.recipeBookCovers(inventory);
         boolean visible = !covered && (!(screen instanceof CreativeModeInventoryScreen creative) || creative.isInventoryOpen());
         if (mode != null) {
             mode.setX(left + position.blockwheel$getImageWidth() - 25); mode.setY(top + 4);
-            mode.visible = visible && preferences.showBuilderButton(); mode.active = mode.visible && BuilderClient.available(); mode.setMessage(BuilderClient.modeLabel());
+            ClientGui.visible(mode, visible && preferences.showBuilderButton()); mode.active = ClientGui.visible(mode) && BuilderClient.available(); mode.setMessage(BuilderClient.modeLabel());
             mode.contextTooltip(Component.translatable("ui.blockwheel.builder_icon_tooltip",
                     Component.translatable(BuilderClient.settings().enabled() ? "ui.blockwheel.enabled" : "ui.blockwheel.disabled"),
                     Component.translatable(BuilderClient.settings().enabled() ? "ui.blockwheel.disable" : "ui.blockwheel.enable")));
@@ -77,11 +75,11 @@ public final class InventoryControls {
         if (x + BlockwheelStyle.BUTTON_SIZE > client.getWindow().getGuiScaledWidth() - 2) {
             x = right - BlockwheelStyle.BUTTON_SIZE - 4; y = header - 8;
         }
-        dump.setX(x); dump.setY(y); dump.visible = visible && preferences.showShulkerRefillControls() && (ender || !(screen instanceof CreativeModeInventoryScreen));
+        dump.setX(x); dump.setY(y); ClientGui.visible(dump, visible && preferences.showShulkerRefillControls() && (ender || !(screen instanceof CreativeModeInventoryScreen)));
         boolean remote = BuilderClient.settings().feature(Feature.ENDER_ACCESS) && BuilderClient.enderAllowed();
         boolean carried = BuilderClient.settings().feature(Feature.EXPERIMENTAL_WOOD);
         dump.setMessage(Component.translatable(carried ? "ui.blockwheel.deposit_all_named" : "ui.blockwheel.deposit"));
-        dump.active = dump.visible && ClientPlayNetworking.canSend(BuilderPayloads.FillTemplates.TYPE) && (ender || remote || carried)
+        dump.active = ClientGui.visible(dump) && ClientPlayNetworking.canSend(BuilderPayloads.FillTemplates.TYPE) && (ender || remote || carried)
                 && client.player != null && client.player.containerMenu.getCarried().isEmpty();
         var help = Component.translatable(dump.active ? carried ? BuilderClient.settings().enabled() ? "ui.blockwheel.deposit_wood_tooltip_builder" : "ui.blockwheel.deposit_wood_tooltip"
                 : BuilderClient.settings().enabled() ? "ui.blockwheel.deposit_tooltip_builder" : "ui.blockwheel.deposit_tooltip"
@@ -95,7 +93,7 @@ public final class InventoryControls {
         var widgets = Screens.getWidgets(screen);
         if (shown) { if (!widgets.contains(button)) widgets.add(button); }
         else {
-            button.visible = false; button.active = false;
+            ClientGui.visible(button, false); button.active = false;
             if (screen.getFocused() == button) screen.setFocused(null);
             button.setFocused(false); widgets.remove(button);
         }

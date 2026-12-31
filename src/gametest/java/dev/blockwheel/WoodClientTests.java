@@ -47,7 +47,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                 BlockwheelClient.FILL_NAMED_SHULKERS.setKey(ClientInput.keyboardType().getOrCreate(InputConstants.KEY_F10)); KeyMapping.resetMapping();
                 client.options.guiScale().set(3); client.resizeGui();
             });
-            TestWorldSave saved; ItemStack remote, remainderRemote;
+            TestWorldSave saved; com.google.gson.JsonElement remote, remainderRemote;
             try (var world = context.worldBuilder().create()) {
                 var server = world.getServer(); var connection = world.getConnection(); connection.waitForChunksRender(); context.waitFor(client -> BuilderClient.available());
                 if (context.computeOnClient(client -> BuilderClient.settings().feature(Feature.EXPERIMENTAL_WOOD))) throw new AssertionError("Wood system was enabled by default");
@@ -142,7 +142,7 @@ public final class WoodClientTests implements FabricClientGameTest {
                 if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().countItem(Items.STONE) == 0
                         && ShulkerSupplyGameTests.contents(connection.getServerPlayer().getEnderChestInventory().getItem(0)).get(0).getCount() == 42))
                     throw new AssertionError("Native radial did not return 32 raw stone to the named ender shulker");
-                remainderRemote = server.computeOnServer(value -> connection.getServerPlayer().getEnderChestInventory().getItem(0).copy());
+                remainderRemote = server.computeOnServer(value -> StackPersistence.capture(value, connection.getServerPlayer().getEnderChestInventory().getItem(0)));
                 server.runOnServer(value -> {
                     var ender = connection.getServerPlayer().getEnderChestInventory();
                     ender.setItem(1, ender.getItem(0).copy()); ender.setItem(0, ItemStack.EMPTY);
@@ -182,8 +182,11 @@ public final class WoodClientTests implements FabricClientGameTest {
                 });
                 context.getInput().pressKey(InputConstants.KEY_F10);
                 context.waitFor(client -> client.player.getInventory().getItem(9).is(Items.OAK_STAIRS) && client.player.getInventory().getItem(9).getCount() == 1);
-                remote = server.computeOnServer(value -> connection.getServerPlayer().getEnderChestInventory().getItem(0).copy());
-                if (ShulkerSupplyGameTests.contents(remote).get(0).getCount() != 18) throw new AssertionError("Native fill key did not pack six logs");
+                remote = server.computeOnServer(value -> {
+                    var stack = connection.getServerPlayer().getEnderChestInventory().getItem(0);
+                    if (ShulkerSupplyGameTests.contents(stack).get(0).getCount() != 18) throw new AssertionError("Native fill key did not pack six logs");
+                    return StackPersistence.capture(value, stack);
+                });
                 server.runOnServer(value -> {
                     var p = connection.getServerPlayer();
                     p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, owner) ->
@@ -204,9 +207,9 @@ public final class WoodClientTests implements FabricClientGameTest {
             }
             try (var reopened = saved.open()) {
                 reopened.getConnection().waitForChunksRender(); context.waitFor(client -> BuilderClient.available() && BuilderClient.settings().feature(Feature.EXPERIMENTAL_WOOD));
-                if (!reopened.getServer().computeOnServer(value -> ItemStack.matches(remote, reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(0))))
+                if (!reopened.getServer().computeOnServer(value -> remote.equals(StackPersistence.capture(value, reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(0)))))
                     throw new AssertionError("Packed log contents/metadata were not persisted");
-                if (!reopened.getServer().computeOnServer(value -> ItemStack.matches(remainderRemote, reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(1))))
+                if (!reopened.getServer().computeOnServer(value -> remainderRemote.equals(StackPersistence.capture(value, reopened.getConnection().getServerPlayer().getEnderChestInventory().getItem(1)))))
                     throw new AssertionError("Radial raw-material remainder was not persisted in the ender shulker");
                 context.getInput().pressKey(InputConstants.KEY_E); context.waitForScreen(InventoryScreen.class); controls(context, 0); close(context);
                 settings(context); context.clickScreenButton("Interface"); context.clickScreenButton("Show Builder Mode Button: OFF"); context.clickScreenButton("Show Shulker Refill Controls: OFF");

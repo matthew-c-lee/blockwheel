@@ -104,7 +104,7 @@ public final class ModMenuClientTests implements FabricClientGameTest {
         private static void layout(ClientGameTestContext context) {
             context.runOnClient(client -> {
                 var screen = client.gui.screen();
-                var widgets = screen.children().stream().filter(child -> child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.visible)
+                var widgets = screen.children().stream().filter(child -> child instanceof net.minecraft.client.gui.components.AbstractWidget widget && dev.blockwheel.client.ClientGui.visible(widget))
                         .map(child -> (net.minecraft.client.gui.components.AbstractWidget) child).toList();
                 for (int i = 0; i < widgets.size(); i++) {
                     var a = widgets.get(i);

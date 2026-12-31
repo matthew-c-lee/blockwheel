@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** A staged editor: rule changes are saved together, while Cancel leaves the JSON untouched. */
-public final class PickRulesScreen extends Screen {
+public final class PickRulesScreen extends CompatibleScreen {
     private final Screen parent;
     private PickRules draft = PickRulesClient.rules();
     private final List<AbstractWidget> rows = new ArrayList<>();
@@ -78,8 +78,8 @@ public final class PickRulesScreen extends Screen {
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (vertical != 0) { page += vertical < 0 ? 1 : -1; refresh(); return true; } return super.mouseScrolled(x, y, horizontal, vertical);
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta); graphics.centeredText(font, title, width / 2, 12, 0xffffffff);
+    @Override public void extractUi(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractUi(graphics, mouseX, mouseY, delta); graphics.centeredText(font, title, width / 2, 12, 0xffffffff);
         graphics.centeredText(font, Component.translatable("ui.blockwheel.pick.order_hint"), width / 2, 27, 0xffb8b8b8);
         graphics.centeredText(font, Component.translatable("ui.blockwheel.pick.page", page + 1, pages), width / 2, height - 58, 0xffc8c8c8);
         if (error != null) graphics.centeredText(font, Component.translatable(error), width / 2, height - 82, 0xffff8c8c);

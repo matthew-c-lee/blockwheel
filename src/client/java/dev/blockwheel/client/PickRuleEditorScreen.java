@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Select a target and edit its ordered alternatives using native block previews. */
-public final class PickRuleEditorScreen extends Screen {
+public final class PickRuleEditorScreen extends CompatibleScreen {
     private final PickRulesScreen parent;
     private final String original;
     private String target, error;
@@ -62,8 +62,8 @@ public final class PickRuleEditorScreen extends Screen {
         }).bounds(width / 2 - 132, height - 32, 130, 20).build()); apply.active = target != null;
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose()).bounds(width / 2 + 2, height - 32, 130, 20).build());
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta); graphics.centeredText(font, title, width / 2, 12, 0xffffffff);
+    @Override public void extractUi(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractUi(graphics, mouseX, mouseY, delta); graphics.centeredText(font, title, width / 2, 12, 0xffffffff);
         graphics.centeredText(font, Component.translatable("ui.blockwheel.pick.order_hint"), width / 2, 27, 0xffb8b8b8);
         graphics.centeredText(font, Component.translatable("ui.blockwheel.pick.page", page + 1, pages), width / 2, height - 54, 0xffc8c8c8);
         if (error != null) graphics.centeredText(font, Component.translatable(error), width / 2, height - 80, 0xffff8c8c);

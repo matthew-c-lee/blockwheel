@@ -1,7 +1,6 @@
 package dev.blockwheel.client;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -18,7 +17,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** Native button input, sound, focus and narration with a compact custom pixel-art face. */
-public final class InventoryIconButton extends Button {
+public final class InventoryIconButton extends CompatibleButton {
     public enum Kind { BUILDER, DEPOSIT }
     private final Kind kind;
     private final Runnable rightClick;
@@ -59,7 +58,7 @@ public final class InventoryIconButton extends Button {
             tooltipMessage = shown; setTooltip(shown == null ? null : Tooltip.create(shown));
         }
     }
-    @Override protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    @Override protected void extractButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         BlockwheelStyle.control(graphics, getX(), getY(), pressed.getAsBoolean(), active, isHoveredOrFocused(), kind == Kind.DEPOSIT);
         if (hold.pending()) {
             int left = getX() + 2, bottom = getY() + getHeight() - 4, width = getWidth() - 4;

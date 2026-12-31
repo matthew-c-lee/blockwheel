@@ -1,11 +1,11 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'net.fabricmc.fabric-loom'
 }
 
 // A single public version, with explicit dependency profiles and isolated outputs per game target.
 def minecraftTarget = providers.gradleProperty('minecraft_version').get()
-if (!(minecraftTarget in ['26.2', '26.3'])) {
-    throw new GradleException("Unsupported Minecraft target: ${minecraftTarget}. Choose 26.2 or 26.3.")
+if (!(minecraftTarget in ['26.2', '26.3', '26.4'])) {
+    throw new GradleException("Unsupported Minecraft target: ${minecraftTarget}. Choose 26.2, 26.3 or 26.4.")
 }
 def minecraftProfile = new Properties()
 file("gradle/minecraft/${minecraftTarget}.properties").withInputStream { minecraftProfile.load(it) }
@@ -93,6 +93,8 @@ fabricApi {
 loom.runs.configureEach { run ->
     run.runDir("build/mc${minecraftTarget}/run/${run.name}")
     if (run.name == 'clientGameTest') run.programArgs('--width', '1600', '--height', '1000')
+    if (run.name == 'clientGameTest') run.vmArg('-Dfabric.noGui=true')
+    if (run.name == 'clientGameTest' && minecraftTarget == '26.4') run.programArgs('--graphicsBackend', 'opengl')
 }
 
 sourceSets.gametest.compileClasspath += sourceSets.client.output

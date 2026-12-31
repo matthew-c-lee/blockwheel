@@ -1,4 +1,13 @@
 pluginManagement {
+    def target = providers.gradleProperty('minecraft_version').get()
+    if (!(target in ['26.2', '26.3', '26.4'])) {
+        throw new GradleException("Unsupported Minecraft target: ${target}. Choose 26.2, 26.3 or 26.4.")
+    }
+    def profile = new Properties()
+    file("gradle/minecraft/${target}.properties").withInputStream { profile.load(it) }
+    plugins {
+        id 'net.fabricmc.fabric-loom' version profile.getProperty('loom_version', providers.gradleProperty('loom_version').get())
+    }
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
         gradlePluginPortal()

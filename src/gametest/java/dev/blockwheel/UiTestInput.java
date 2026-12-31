@@ -21,7 +21,7 @@ public final class UiTestInput {
     private static void point(ClientGameTestContext context, InventoryIconButton.Kind kind) {
         var point = context.computeOnClient(client -> {
             var widget = client.gui.screen().children().stream().filter(child -> child instanceof InventoryIconButton icon
-                    && icon.kind() == kind && icon.visible && icon.active).map(child -> (InventoryIconButton) child).findFirst().orElseThrow();
+                    && icon.kind() == kind && dev.blockwheel.client.ClientGui.visible(icon) && icon.active).map(child -> (InventoryIconButton) child).findFirst().orElseThrow();
             var window = client.getWindow();
             return new double[]{(widget.getX() + widget.getWidth() / 2.0) * window.getScreenWidth() / window.getGuiScaledWidth(),
                     (widget.getY() + widget.getHeight() / 2.0) * window.getScreenHeight() / window.getGuiScaledHeight()};

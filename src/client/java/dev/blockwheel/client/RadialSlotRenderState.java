@@ -42,7 +42,7 @@ final class RadialSlotRenderState extends RadialRenderState {
         hotbar = atlas.getSprite(HOTBAR);
         frame = selected ? atlas.getSprite(SELECTION) : hotbar;
         frameProfile = HotbarFrameProfile.of(frame.contents(), selected);
-        textureSetup = TextureSetup.singleTexture(atlas.getTextureView(), atlas.getSampler());
+        textureSetup = ClientGui.atlas(atlas);
         border = selected ? 3 : 2;
         // Soften only the outside silhouette over one physical display pixel, independent of GUI scale.
         feather = 1f / (float) client.getWindow().getGuiScale();

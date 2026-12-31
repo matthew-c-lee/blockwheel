@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ['26.2', '26.3']
+        minecraft: ['26.2', '26.3', '26.4']
     env:
       MINECRAFT_VERSION: ${{ matrix.minecraft }}
     steps:
@@ -88,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ['26.2', '26.3']
+        minecraft: ['26.2', '26.3', '26.4']
     env:
       LIBGL_ALWAYS_SOFTWARE: 'true'
       MINECRAFT_VERSION: ${{ matrix.minecraft }}
@@ -157,7 +157,7 @@ jobs:
           retention-days: 14
 
   release:
-    name: Publish both Minecraft builds
+    name: Publish all Minecraft builds
     needs: verify
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-24.04
@@ -175,7 +175,7 @@ jobs:
           version=$(sed -n 's/^mod_version=//p' gradle.properties | tr -d '\r')
           test -n "$version" && test "$GITHUB_REF_NAME" = "v${version}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Download both verified bundles
+      - name: Download all verified bundles
         uses: actions/download-artifact@v8
         with:
           pattern: blockwheel-${{ steps.metadata.outputs.version }}+mc*
@@ -187,13 +187,13 @@ jobs:
         shell: bash
         working-directory: build/publish
         run: |
-          for minecraft in 26.2 26.3; do
+          for minecraft in 26.2 26.3 26.4; do
             test -f "blockwheel-${MOD_VERSION}+mc${minecraft}.jar"
             test -f "blockwheel-${MOD_VERSION}+mc${minecraft}-sources.jar"
             sha256sum --strict --check "SHA256SUMS-mc${minecraft}.txt"
           done
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 6
-      - name: Publish one release with both targets
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 9
+      - name: Publish one release with all targets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
