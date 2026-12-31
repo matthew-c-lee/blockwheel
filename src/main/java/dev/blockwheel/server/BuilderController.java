@@ -267,10 +267,10 @@ public final class BuilderController {
     public boolean fillTemplates(ServerPlayer player, int containerId, boolean includeHotbar) {
         return fillTemplates(player, containerId, includeHotbar, true, item -> true);
     }
-    /** The optional inventory side panel adds a main-only deposit into ender templates. */
-    public boolean quickStackTemplates(ServerPlayer player, boolean keepEnderChests) {
+    /** The optional inventory side panel deposits only into named ender templates. */
+    public boolean quickStackTemplates(ServerPlayer player, boolean keepEnderChests, boolean includeHands) {
         if (player.containerMenu != player.inventoryMenu) return false;
-        return fillTemplates(player, player.inventoryMenu.containerId, false, false,
+        return fillTemplates(player, player.inventoryMenu.containerId, includeHands, false,
                 item -> !keepEnderChests || item != Items.ENDER_CHEST);
     }
     private boolean fillTemplates(ServerPlayer player, int containerId, boolean includeHotbar,

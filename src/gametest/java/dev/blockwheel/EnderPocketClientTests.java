@@ -5,9 +5,11 @@ import dev.blockwheel.client.BuilderClient;
 import dev.blockwheel.client.mixin.ContainerScreenAccessor;
 import dev.blockwheel.core.BuilderSettings;
 import dev.blockwheel.core.BuilderSettings.Feature;
+import dev.blockwheel.network.BuilderPayloads.BulkQuickStack;
 import dev.blockwheel.server.BuilderController;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
@@ -30,6 +32,7 @@ public final class EnderPocketClientTests implements FabricClientGameTest {
             var server = world.getServer();
             var connection = world.getConnection();
             connection.waitForChunksRender();
+            context.waitFor(client -> ClientPlayNetworking.canSend(BulkQuickStack.TYPE));
             context.runOnClient(client -> BuilderClient.request(BuilderSettings.defaults().withFeature(Feature.ENDER_ACCESS, true)));
             context.waitFor(client -> BuilderClient.settings().feature(Feature.ENDER_ACCESS) && BuilderClient.enderAllowed());
             var chest = server.computeOnServer(value -> {
@@ -37,6 +40,7 @@ public final class EnderPocketClientTests implements FabricClientGameTest {
                 player.getInventory().clearContent();
                 player.getEnderChestInventory().clearContent();
                 player.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE, 5));
+                player.getInventory().setItem(8, new ItemStack(Items.COBBLESTONE, 2));
                 player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 3));
                 player.getInventory().setItem(10, new ItemStack(Items.REDSTONE, 4));
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.COBBLESTONE, 7));
@@ -72,11 +76,55 @@ public final class EnderPocketClientTests implements FabricClientGameTest {
                 var player = connection.getServerPlayer();
                 var ender = player.getEnderChestInventory();
                 return player.getInventory().getItem(9).isEmpty()
-                        && player.getMainHandItem().getCount() == 5 && player.getOffhandItem().getCount() == 7
+                        && player.getMainHandItem().getCount() == 5 && player.getInventory().getItem(8).getCount() == 2
+                        && player.getOffhandItem().getCount() == 7
                         && ShulkerSupplyGameTests.contents(ender.getItem(0)).get(0).getCount() == 4 && ender.getItem(1).getCount() == 5;
             })) throw new AssertionError("Native Quick-stack did not fill the named shulker and the loose stack from main inventory only");
+
+            server.runOnServer(value -> {
+                var player = connection.getServerPlayer();
+                player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 3));
+                player.getInventory().setItem(10, new ItemStack(Items.REDSTONE, 2));
+                BuilderController.sync(player);
+            });
+            connection.waitForClientboundPackets();
+            point(context, context.computeOnClient(client -> quickStackPoint((ContainerScreenAccessor) client.gui.screen())));
+            context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitFor(client -> client.player.getMainHandItem().isEmpty() && client.player.getOffhandItem().isEmpty());
+            if (!server.computeOnServer(value -> {
+                var player = connection.getServerPlayer();
+                var ender = player.getEnderChestInventory();
+                return player.getInventory().getItem(8).isEmpty() && player.getInventory().getItem(9).isEmpty()
+                        && player.getInventory().getItem(10).isEmpty() && ender.getItem(1).getCount() == 7
+                        && ShulkerSupplyGameTests.contents(ender.getItem(0)).get(0).getCount() == 21;
+            })) throw new AssertionError("Holding the real Quick-stack button did not deposit both hands, the hotbar and main storage exactly once");
+
+            server.runOnServer(value -> {
+                var player = connection.getServerPlayer();
+                player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 2));
+                BuilderController.sync(player);
+            });
+            connection.waitForClientboundPackets();
+            context.waitTicks(15);
+            context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(2);
+            connection.waitForServerboundPackets();
+            if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().getItem(9).getCount() == 2)) {
+                throw new AssertionError("Quick-stack dispatched a second action while held or on release");
+            }
+
+            context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTick();
+            point(context, new Vector2f(1, 1));
+            context.waitTicks(15);
+            context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(2);
+            connection.waitForServerboundPackets();
+            if (!server.computeOnServer(value -> connection.getServerPlayer().getInventory().getItem(9).getCount() == 2)) {
+                throw new AssertionError("Moving off Quick-stack did not cancel the unfinished hold");
+            }
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-            Blockwheel.LOGGER.info("Explorer's Ender Chest Quick-stack client test passed: named shulker and loose stack filled, both hands unchanged");
+            Blockwheel.LOGGER.info("Explorer's Ender Chest Quick-stack client test passed: tap, hotbar/offhand hold, no repeat and pointer cancellation");
         }
     }
 
@@ -100,12 +148,16 @@ public final class EnderPocketClientTests implements FabricClientGameTest {
     }
 
     private static void click(ClientGameTestContext context, Vector2f point) {
+        point(context, point);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    private static void point(ClientGameTestContext context, Vector2f point) {
         var raw = context.computeOnClient(client -> {
             var window = client.getWindow();
             return new Vector2f(point.x * window.getScreenWidth() / window.getGuiScaledWidth(),
                     point.y * window.getScreenHeight() / window.getGuiScaledHeight());
         });
         context.getInput().setCursorPos(raw.x, raw.y);
-        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
     }
 }

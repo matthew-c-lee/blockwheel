@@ -29,14 +29,14 @@ Optional mod test releases are pinned by immutable Modrinth version IDs. They re
 Each target keeps outputs and runtimes under `build/mc<version>/`; switching targets requires no clean. `clean` removes only the selected target's outputs. `releaseArtifacts` stages only production archives and checksums, using Gradle's actual archive outputs:
 
 ```text
-build/mc26.2/release/blockwheel-1.0.12+mc26.2.jar
-build/mc26.2/release/blockwheel-1.0.12+mc26.2-sources.jar
+build/mc26.2/release/blockwheel-1.0.13+mc26.2.jar
+build/mc26.2/release/blockwheel-1.0.13+mc26.2-sources.jar
 build/mc26.2/release/SHA256SUMS-mc26.2.txt
-build/mc26.3/release/blockwheel-1.0.12+mc26.3.jar
-build/mc26.3/release/blockwheel-1.0.12+mc26.3-sources.jar
+build/mc26.3/release/blockwheel-1.0.13+mc26.3.jar
+build/mc26.3/release/blockwheel-1.0.13+mc26.3-sources.jar
 build/mc26.3/release/SHA256SUMS-mc26.3.txt
-build/mc26.4/release/blockwheel-1.0.12+mc26.4.jar
-build/mc26.4/release/blockwheel-1.0.12+mc26.4-sources.jar
+build/mc26.4/release/blockwheel-1.0.13+mc26.4.jar
+build/mc26.4/release/blockwheel-1.0.13+mc26.4-sources.jar
 build/mc26.4/release/SHA256SUMS-mc26.4.txt
 ```
 
@@ -52,13 +52,13 @@ The single `.github/workflows/build.yml` runs on pushes, pull requests and manua
 
 All three matrix entries must pass. Fail-fast is disabled so one target's failure does not hide the other targets' results. Read-only permissions, a 30-minute timeout per build and cancellation of superseded runs are configured. Gradle's action validates wrapper JARs and manages its cache; PR/non-default-branch runs only read it. There is no overlapping Java/Gradle cache.
 
-Successful verification uploads separate **blockwheel-1.0.12+mc26.2**, **blockwheel-1.0.12+mc26.3** and **blockwheel-1.0.12+mc26.4** bundles. Open **Actions → Build and test → successful run → Artifacts**, download/extract the matching bundle, and install the JAR without `-sources`. Reports and logs are separate **blockwheel-verification-mc<target>-<attempt>** artifacts, even on failure. Binaries are retained for 30 days; diagnostics for 14, subject to repository policy.
+Successful verification uploads separate **blockwheel-1.0.13+mc26.2**, **blockwheel-1.0.13+mc26.3** and **blockwheel-1.0.13+mc26.4** bundles. Open **Actions → Build and test → successful run → Artifacts**, download/extract the matching bundle, and install the JAR without `-sources`. Reports and logs are separate **blockwheel-verification-mc<target>-<attempt>** artifacts, even on failure. Binaries are retained for 30 days; diagnostics for 14, subject to repository policy.
 
 To publish, increment `mod_version`, review/commit the changes, then push a matching tag:
 
 ```sh
-git tag v1.0.12
-git push origin v1.0.12
+git tag v1.0.13
+git push origin v1.0.13
 ```
 
 Tag names must equal `v<mod_version>` in that checkout. A `v*` tag mismatch fails verification. After **all three** verification jobs succeed, one downstream job downloads only their installable bundles, requires all nine expected files and validates all three checksum manifests. It creates **one GitHub release** for that tag, with the three Minecraft JARs, their sources and distinct checksum assets. GitHub generates release notes automatically; no hand-written release description is required. Assets are passed together to `gh release create`, which uploads them before publication. Branch pushes, PRs and ordinary manual dispatches upload Actions artifacts without publishing a release. Existing releases are not overwritten by reruns.
@@ -69,7 +69,9 @@ Only the release job has `contents: write`; it uses the automatic `GITHUB_TOKEN`
 
 Client tests are opt-in because they need graphics and take longer. In **Actions → Build and test → Run workflow**, enable **client_tests** and select `baseline`, `modmenu`, `tweakeroo` or `litematica`. The client matrix runs all Minecraft targets with their matching dependency profile. Each 60-minute job uses Xvfb/Mesa, software OpenGL and **1600×1000**, and verifies all 12 vanilla/restored/standard/HD reference captures at GUI scales 2/3/4 with Python/Pillow. Missing frames and assertions fail the job. Screenshots/reports/logs are retained even on failure. Linux runner graphics still require an observed remote run; local Windows checks do not prove that environment.
 
-For local testing with an OpenGL-capable display:
+Use the GitHub Actions workflow for unattended graphical tests so the virtual display has its own pointer. On Windows, a local client run requires an explicit `-PallowDesktopClientTests=true` because the test window can capture and reposition the real pointer. This does not affect normal builds, JUnit or server GameTests.
+
+For intentional local testing with an OpenGL-capable display (add the opt-in above on Windows):
 
 ```sh
 ./gradlew -Pminecraft_version=26.2 runClientGameTest

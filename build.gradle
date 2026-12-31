@@ -97,6 +97,16 @@ loom.runs.configureEach { run ->
     if (run.name == 'clientGameTest' && minecraftTarget == '26.4') run.programArgs('--graphicsBackend', 'opengl')
 }
 
+// These tests verify native cursor capture, which also takes control of the Windows desktop pointer.
+if (System.getProperty('os.name').startsWith('Windows')
+        && providers.gradleProperty('allowDesktopClientTests').orNull != 'true') {
+    gradle.taskGraph.whenReady { graph ->
+        if (graph.hasTask(':runClientGameTest')) {
+            throw new GradleException('Client GameTests capture the Windows pointer. Use GitHub Actions with Xvfb, or pass -PallowDesktopClientTests=true for an intentional desktop run.')
+        }
+    }
+}
+
 sourceSets.gametest.compileClasspath += sourceSets.client.output
 sourceSets.gametest.runtimeClasspath += sourceSets.client.output
 sourceSets.gametest.java.srcDir("src/minecraft/${minecraftTarget}/gametest")

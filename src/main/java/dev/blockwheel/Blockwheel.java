@@ -4,6 +4,7 @@ import dev.blockwheel.network.Payloads;
 import dev.blockwheel.server.ConversionController;
 import dev.blockwheel.server.BuilderController;
 import dev.blockwheel.server.BuilderServerConfig;
+import dev.blockwheel.server.EnderPocketQuickStack;
 import dev.blockwheel.network.BuilderPayloads;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -36,6 +37,7 @@ public final class Blockwheel implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(BuilderPayloads.Update.TYPE, (payload, context) -> BUILDERS.configure(context.player(), payload.settings()));
         PayloadTypeRegistry.serverboundPlay().register(BuilderPayloads.FillTemplates.TYPE, BuilderPayloads.FillTemplates.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(BuilderPayloads.FillTemplates.TYPE, (payload, context) -> BUILDERS.fillTemplates(context.player(), payload.containerId(), payload.includeHotbar()));
+        EnderPocketQuickStack.register();
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Open.TYPE, Payloads.Open.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Convert.TYPE, Payloads.Convert.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Wheel.TYPE, Payloads.Wheel.CODEC);

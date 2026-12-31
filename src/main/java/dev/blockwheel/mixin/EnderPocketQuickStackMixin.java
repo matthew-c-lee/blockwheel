@@ -2,6 +2,7 @@ package dev.blockwheel.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.blockwheel.Blockwheel;
+import dev.blockwheel.server.EnderPocketQuickStack;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -15,7 +16,7 @@ abstract class EnderPocketQuickStackMixin {
             target = "Ldev/astro/enderpocket/EnderPocketRules;requireEnderChestItem(Lnet/minecraft/world/entity/player/Player;)Z"),
             require = 0, remap = false)
     private static boolean blockwheel$fillNamedShulkers(boolean keepEnderChests, ServerPlayer player) {
-        Blockwheel.BUILDERS.quickStackTemplates(player, keepEnderChests);
+        Blockwheel.BUILDERS.quickStackTemplates(player, keepEnderChests, EnderPocketQuickStack.includesHands(player));
         return keepEnderChests;
     }
 }

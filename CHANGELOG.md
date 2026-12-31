@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.13 — Hold Quick-stack
+
+- Hold Explorer's Ender Chest's inventory Quick-stack button for 0.6 seconds to include the hotbar and offhand when filling named ender shulkers. A tap remains main-inventory only. A completed hold fires once and does not repeat on release.
+
 ## 1.0.12 — Side-panel Quick-stack
 
 - Explorer's Ender Chest's Quick-stack button in the player inventory also fills existing stacks inside named ender shulkers. It honors Blockwheel's remote access rules and leaves the hotbar, offhand, and any ender chest item required by the panel alone. Loose Quick-stack still runs afterward.

@@ -3,8 +3,12 @@ package dev.blockwheel;
 import dev.blockwheel.core.BuilderSettings;
 import dev.blockwheel.core.BuilderSettings.Feature;
 import dev.blockwheel.server.BuilderServerConfig;
+import dev.blockwheel.server.EnderPocketQuickStack;
 import dev.blockwheel.server.TemplateDeposit;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -69,6 +73,40 @@ public final class TemplateDepositGameTests {
         test.assertTrue(!Blockwheel.BUILDERS.fillTemplates(p, p.containerMenu.containerId), "Default dump fell through to a hotbar-only source");
         test.succeed();
     }
+    @GameTest public void sidePanelBulkRequestUsesTheNativeLivePanelGate(GameTestHelper test) throws ReflectiveOperationException {
+        if (!FabricLoader.getInstance().isModLoaded("enderpocket")) { test.succeed(); return; }
+        var p = player(test);
+        Blockwheel.BUILDERS.configure(p, Blockwheel.BUILDERS.settings(p).withFeature(Feature.ENDER_ACCESS, true));
+        var inventory = p.getInventory();
+        var ender = p.getEnderChestInventory();
+        inventory.setItem(8, new ItemStack(Items.COBBLESTONE, 4));
+        inventory.setItem(9, new ItemStack(Items.REDSTONE, 3));
+        inventory.setItem(10, new ItemStack(Items.ENDER_CHEST));
+        ender.setItem(0, ShulkerSupplyGameTests.box(true, new ItemStack(Items.COBBLESTONE, 1)));
+        ender.setItem(1, new ItemStack(Items.REDSTONE, 1));
+        int menuId = p.inventoryMenu.containerId;
+        EnderPocketQuickStack.handleBulk(p, menuId);
+        test.assertTrue(inventory.getItem(8).getCount() == 4 && inventory.getItem(9).getCount() == 3,
+                "Bulk Quick-stack without a live panel moved inventory");
+
+        var attachments = Class.forName("dev.astro.enderpocket.EnderPocketAttachments");
+        setPanelAttachment(p, attachments, "UNLOCKED");
+        setPanelAttachment(p, attachments, "PANEL_OPEN");
+        EnderPocketQuickStack.handleBulk(p, menuId + 1);
+        test.assertTrue(inventory.getItem(8).getCount() == 4 && inventory.getItem(9).getCount() == 3,
+                "Bulk Quick-stack accepted a stale menu ID");
+        EnderPocketQuickStack.handleBulk(p, menuId);
+        test.assertTrue(inventory.getItem(8).isEmpty() && inventory.getItem(9).isEmpty()
+                && ShulkerSupplyGameTests.contents(ender.getItem(0)).get(0).getCount() == 5 && ender.getItem(1).getCount() == 4,
+                "The native live panel did not run a bulk shulker deposit and normal loose Quick-stack");
+        test.assertTrue(!EnderPocketQuickStack.includesHands(p), "Bulk Quick-stack scope leaked beyond the request");
+        test.succeed();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void setPanelAttachment(ServerPlayer player, Class<?> attachments, String field) throws ReflectiveOperationException {
+        ((AttachmentTarget) player).setAttached((AttachmentType<Boolean>) attachments.getField(field).get(null), true);
+    }
     @GameTest public void shortBuilderDepositCannotUseHotbarFamilyVariants(GameTestHelper test) {
         var p = player(test); p.getInventory().setItem(0, new ItemStack(Items.COBBLESTONE_STAIRS, 10));
         p.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE_SLAB, 20));
@@ -97,25 +135,31 @@ public final class TemplateDepositGameTests {
         inventory.setItem(11, carried.copy());
         p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.COBBLESTONE, 7));
 
-        test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true)
+        test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true, true)
                 && ItemStack.matches(inventory.getItem(11), carried) && ItemStack.matches(ender.getItem(0), template),
                 "Side-panel Quick-stack bypassed remote access via carried templates");
         Blockwheel.BUILDERS.configure(p, settings.withFeature(Feature.ENDER_ACCESS, true));
         boolean allowed = Blockwheel.BUILDERS.enderAllowed();
         try {
             Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(false));
-            test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true), "Side-panel Quick-stack bypassed server policy");
+            test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true, true), "Side-panel Quick-stack bypassed server policy");
             Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(true));
             p.containerMenu.setCarried(new ItemStack(Items.DIRT));
-            test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true), "Side-panel Quick-stack ignored the carried cursor item");
+            test.assertTrue(!Blockwheel.BUILDERS.quickStackTemplates(p, true, true), "Side-panel Quick-stack ignored the carried cursor item");
             p.containerMenu.setCarried(ItemStack.EMPTY);
-            test.assertTrue(Blockwheel.BUILDERS.quickStackTemplates(p, true), "Side-panel Quick-stack missed a compatible main-inventory source");
+            test.assertTrue(Blockwheel.BUILDERS.quickStackTemplates(p, true, false), "Short Quick-stack missed a compatible main-inventory source");
             var contents = ShulkerSupplyGameTests.contents(ender.getItem(0));
             test.assertTrue(contents.get(0).getCount() == 4 && contents.get(1).getCount() == 1
                     && inventory.getItem(9).isEmpty() && inventory.getItem(10).is(Items.ENDER_CHEST)
                     && inventory.getItem(0).getCount() == 5 && p.getOffhandItem().getCount() == 7
                     && ItemStack.matches(inventory.getItem(11), carried), "Side-panel Quick-stack spent protected items or used the wrong destination");
-            test.assertTrue(Blockwheel.BUILDERS.quickStackTemplates(p, false) && inventory.getItem(10).isEmpty()
+            inventory.setItem(8, new ItemStack(Items.COBBLESTONE_STAIRS, 2));
+            test.assertTrue(Blockwheel.BUILDERS.quickStackTemplates(p, true, true)
+                    && inventory.getItem(0).isEmpty() && inventory.getItem(8).isEmpty() && p.getOffhandItem().isEmpty()
+                    && inventory.getItem(10).is(Items.ENDER_CHEST) && ItemStack.matches(inventory.getItem(11), carried)
+                    && ShulkerSupplyGameTests.contents(ender.getItem(0)).get(0).getCount() == 18,
+                    "Held Quick-stack did not include both held slots and the rest of the hotbar without spending protected items");
+            test.assertTrue(Blockwheel.BUILDERS.quickStackTemplates(p, false, false) && inventory.getItem(10).isEmpty()
                     && ShulkerSupplyGameTests.contents(ender.getItem(0)).get(1).getCount() == 2,
                     "Side-panel Quick-stack applied the carry rule when disabled");
         } finally { Blockwheel.BUILDERS.setPolicy(new BuilderServerConfig(allowed)); }

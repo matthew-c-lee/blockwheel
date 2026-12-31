@@ -1,6 +1,6 @@
 # Blockwheel
 
-**1.0.12 — Minecraft 26.2, 26.3 and 26.4 builds.**
+**1.0.13 — Minecraft 26.2, 26.3 and 26.4 builds.**
 
 A Fabric mod for **Minecraft Java Edition 26.2, 26.3 and 26.4**, with a separate JAR for each. Hold **R** while holding a building block, point the mouse near another shape in its family, then release **R** to convert the stack. The floating cube-shaped slots combine Minecraft's gray hotbar styling with the supplied radial reference's geometry.
 
@@ -16,9 +16,9 @@ Holding a pickaxe or another non-block in the main hand makes R transform a supp
 
 | Minecraft | Blockwheel JAR | Fabric API minimum | Loader minimum |
 | --- | --- | --- | --- |
-| 26.2 | `blockwheel-1.0.12+mc26.2.jar` | `0.160.0+26.2` | 0.19.5 |
-| 26.3 | `blockwheel-1.0.12+mc26.3.jar` | `0.169.4+26.3` | 0.19.5 |
-| 26.4 | `blockwheel-1.0.12+mc26.4.jar` | `0.169.4+26.4` | 0.20.1 |
+| 26.2 | `blockwheel-1.0.13+mc26.2.jar` | `0.160.0+26.2` | 0.19.5 |
+| 26.3 | `blockwheel-1.0.13+mc26.3.jar` | `0.169.4+26.3` | 0.19.5 |
+| 26.4 | `blockwheel-1.0.13+mc26.4.jar` | `0.169.4+26.4` | 0.20.1 |
 
 Install only the JAR for your Minecraft version, with a Fabric API build for that version. All downloads share one [GitHub release](https://github.com/matthew-c-lee/blockwheel/releases). The `-sources.jar` assets are for development.
 
@@ -187,11 +187,11 @@ Install JDK 25 and set `JAVA_HOME` to its installation directory, or put its `bi
 ./gradlew runClientGameTest -PtestLitematica=true
 ```
 
-On Windows use `.\gradlew.bat` and quote property arguments, for example `'-Pminecraft_version=26.3'`. The default target is 26.2; add `-Pminecraft_version=26.3` or `-Pminecraft_version=26.4` to any command for another build. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/mc<version>/libs/`. `releaseArtifacts` stages those two JARs and `SHA256SUMS-mc<version>.txt` in `build/mc<version>/release/`. Outputs and test runtimes are separate, so all builds can coexist. All archives use internal mod version `1.0.12`.
+On Windows use `.\gradlew.bat` and quote property arguments, for example `'-Pminecraft_version=26.3'`. The default target is 26.2; add `-Pminecraft_version=26.3` or `-Pminecraft_version=26.4` to any command for another build. `build` runs JUnit and Fabric server GameTests and writes production and sources JARs to `build/mc<version>/libs/`. `releaseArtifacts` stages those two JARs and `SHA256SUMS-mc<version>.txt` in `build/mc<version>/release/`. Outputs and test runtimes are separate, so all builds can coexist. All archives use internal mod version `1.0.13`.
 
-The client test needs an OpenGL-capable display and a **1600×1000** viewport. Tests include a button form added entirely through data and a registered modded family with smaller stack limits and a three-unit flooring shape. Client scenarios cover inventory controls, native gameplay packets, saved preferences, dedicated-server reconnection and the radial. Test entrypoints, test data and optional compatibility dependencies are excluded from the release JAR.
+The client test needs an OpenGL-capable display and a **1600×1000** viewport. Use the GitHub Actions virtual display for unattended runs. On Windows, add `-PallowDesktopClientTests=true` only for an intentional desktop run: the test window can capture the real pointer. Tests include a button form added entirely through data and a registered modded family with smaller stack limits and a three-unit flooring shape. Client scenarios cover inventory controls, native gameplay packets, saved preferences, dedicated-server reconnection and the radial. Test entrypoints, test data and optional compatibility dependencies are excluded from the release JAR.
 
-GitHub Actions builds and verifies all three Minecraft targets on every push/PR and manual dispatch. Each successful run has a separate **blockwheel-1.0.12+mc26.2**, **blockwheel-1.0.12+mc26.3** and **blockwheel-1.0.12+mc26.4** artifact. Pushing a matching version tag such as `v1.0.12` publishes one GitHub release containing all three installable JARs, sources and checksums after all three builds pass; release notes are generated automatically. Client/render tests are opt-in under **Run workflow → client_tests** and run on all targets with the selected optional mod profile. See [development and CI](docs/DEVELOPMENT.md).
+GitHub Actions builds and verifies all three Minecraft targets on every push/PR and manual dispatch. Each successful run has a separate **blockwheel-1.0.13+mc26.2**, **blockwheel-1.0.13+mc26.3** and **blockwheel-1.0.13+mc26.4** artifact. Pushing a matching version tag such as `v1.0.13` publishes one GitHub release containing all three installable JARs, sources and checksums after all three builds pass; release notes are generated automatically. Client/render tests are opt-in under **Run workflow → client_tests** and run on all targets with the selected optional mod profile. See [development and CI](docs/DEVELOPMENT.md).
 
 The hotbar fixture also reloads synthetic standard/HD resource packs, checks their border profiles and restores vanilla. Screenshot checks read native captures without editing them:
 

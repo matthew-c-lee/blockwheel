@@ -68,6 +68,12 @@ public final class BuilderPayloads {
                 buf -> new FillTemplates(buf.readVarInt(), buf.readBoolean()));
         @Override public Type<FillTemplates> type() { return TYPE; }
     }
+    public record BulkQuickStack(int containerId) implements CustomPacketPayload {
+        public static final Type<BulkQuickStack> TYPE = new Type<>(Blockwheel.id("bulk_quick_stack_v1"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, BulkQuickStack> CODEC = StreamCodec.of(
+                (buf, value) -> buf.writeVarInt(value.containerId), buf -> new BulkQuickStack(buf.readVarInt()));
+        @Override public Type<BulkQuickStack> type() { return TYPE; }
+    }
     public record Feedback(int kind) implements CustomPacketPayload {
         public static final int MODE_ON = 0, MODE_OFF = 1, DEPOSIT = 2;
         public Feedback { if (kind < 0 || kind > 2) throw new IllegalArgumentException("Invalid action feedback"); }

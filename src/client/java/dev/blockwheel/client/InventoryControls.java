@@ -1,5 +1,6 @@
 package dev.blockwheel.client;
 
+import dev.blockwheel.client.compat.EnderPocketQuickStackClient;
 import dev.blockwheel.client.mixin.ContainerScreenAccessor;
 import dev.blockwheel.core.BuilderSettings.Feature;
 import dev.blockwheel.network.BuilderPayloads;
@@ -25,6 +26,9 @@ public final class InventoryControls {
         if (!inventory && !ender) return;
         var container = (AbstractContainerScreen<?>) screen;
         Object generation = new Object(); generations.put(screen, generation);
+        if (screen instanceof InventoryScreen survival) {
+            EnderPocketQuickStackClient.install(survival, () -> generations.get(screen) == generation);
+        }
         var client = Minecraft.getInstance();
         InventoryIconButton mode = inventory ? new InventoryIconButton(InventoryIconButton.Kind.BUILDER, BuilderClient.modeLabel(),
                 () -> BuilderClient.request(BuilderClient.settings().withEnabled(!BuilderClient.settings().enabled())),
