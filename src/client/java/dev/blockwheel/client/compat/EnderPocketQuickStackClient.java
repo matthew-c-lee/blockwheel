@@ -47,13 +47,20 @@ public final class EnderPocketQuickStackClient {
     }
 
     private boolean allowPress(MouseButtonEvent event) {
-        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || hit(event.x(), event.y()) == null) return true;
+        Hit tested = hit(event.x(), event.y());
+        var client = Minecraft.getInstance();
+        Blockwheel.LOGGER.info("quick-stack diagnostic press: button={} x={} y={} active={} current={} canSend={} hit={}",
+                event.button(), event.x(), event.y(), client.isWindowActive(), currentGeneration.getAsBoolean(),
+                ClientPlayNetworking.canSend(BulkQuickStack.TYPE), tested);
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || tested == null) return true;
         ownsPress = true;
         gesture.begin(Util.getMillis());
         return false;
     }
 
     private boolean allowRelease(MouseButtonEvent event) {
+        Blockwheel.LOGGER.info("quick-stack diagnostic release: ownsPress={} pending={} progress={} x={} y={}",
+                ownsPress, gesture.pending(), gesture.progress(Util.getMillis()), event.x(), event.y());
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || !ownsPress || !currentGeneration.getAsBoolean()) return true;
         ownsPress = false;
         update(hit(event.x(), event.y()), false);
@@ -93,6 +100,8 @@ public final class EnderPocketQuickStackClient {
     }
 
     private void update(Hit hit, boolean down) {
+        Blockwheel.LOGGER.info("quick-stack diagnostic update: pending={} progress={} down={} hit={} active={}",
+                gesture.pending(), gesture.progress(Util.getMillis()), down, hit, Minecraft.getInstance().isWindowActive());
         if (hit == null) { gesture.cancel(); return; }
 
         switch (gesture.update(Util.getMillis(), down)) {
