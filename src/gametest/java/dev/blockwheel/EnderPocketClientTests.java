@@ -137,11 +137,14 @@ public final class EnderPocketClientTests implements FabricClientGameTest {
             var pose = new Matrix3x2fStack(3);
             int left = screen.blockwheel$getLeft();
             int top = screen.blockwheel$getTop();
-            panel.getMethod("pushScreen", Matrix3x2fStack.class).invoke(null, pose);
             panel.getMethod("pushPanelAbs", Matrix3x2fStack.class, int.class, int.class).invoke(null, pose, left, top);
             float center = painter.getField("BUTTON_SIZE").getInt(null) / 2f;
-            return pose.transformPosition(new Vector2f(left + layout.getField("PANEL_REL_X").getInt(null) + painter.getField("QUICK_STACK_X").getInt(null) + center,
+            var point = pose.transformPosition(new Vector2f(left + layout.getField("PANEL_REL_X").getInt(null) + painter.getField("QUICK_STACK_X").getInt(null) + center,
                     top + layout.getField("PANEL_REL_Y").getInt(null) + painter.getField("BUTTON_Y").getInt(null) + center));
+            // Map the resulting point without touching the renderer's shared push depth.
+            float x = (float) panel.getMethod("mapX", float.class).invoke(null, point.x);
+            float y = (float) panel.getMethod("mapY", float.class).invoke(null, point.y);
+            return new Vector2f(x, y);
         } catch (ReflectiveOperationException error) {
             throw new AssertionError("Could not locate the Ender Pocket Quick-stack button", error);
         }

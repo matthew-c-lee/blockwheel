@@ -40,7 +40,6 @@ public final class EnderPocketQuickStack {
     }
 
     public static void handleBulk(ServerPlayer player, int menuId) {
-        Blockwheel.LOGGER.info("quick-stack diagnostic bulk request: menu={} cursorEmpty={}", menuId, player.containerMenu.getCarried().isEmpty());
         var menu = player.containerMenu;
         if (nativeAction == null || menu != player.inventoryMenu || menu.containerId != menuId || !menu.getCarried().isEmpty()
                 || !player.isAlive() || player.isSpectator()) return;
